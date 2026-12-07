@@ -259,6 +259,15 @@ export const DocsView: React.FC<DocsViewProps> = ({
                       Open Write Studio
                     </button>
                   </div>
+
+                  <figure className="mt-5 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)]">
+                    <img
+                      src="/docs/explore.png"
+                      alt="Byline Explore catalog showing live on-chain essays"
+                      loading="lazy"
+                      className="w-full h-auto block"
+                    />
+                  </figure>
                 </section>
               </div>
             )}
@@ -280,12 +289,28 @@ export const DocsView: React.FC<DocsViewProps> = ({
                     <p className="mt-1.5">
                       Every article page includes a top reading progress indicator, an automatic Table of Contents for multi-section essays, and a <strong>Save</strong> button to bookmark essays into your personal <strong>Reading List</strong> inside Collection.
                     </p>
+                    <figure className="mt-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)]">
+                      <img
+                        src="/docs/reader.png"
+                        alt="Byline article reader with cover, prose, and floating action dock"
+                        loading="lazy"
+                        className="w-full h-auto block"
+                      />
+                    </figure>
                   </div>
                   <div>
                     <h2 className="font-display text-lg font-semibold text-[var(--fg)]">2. Collecting GRC721 SVG Editions</h2>
                     <p className="mt-1.5">
                       Click <strong>Collect</strong> on any essay to preview its deterministic Swiss editorial SVG card before signing. Once confirmed, Byline mints a transferable GRC721 token straight to your wallet and streams 100% of the payment atomically to the author, any co-author, cited upstream authors, and referrer.
                     </p>
+                    <figure className="mt-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)]">
+                      <img
+                        src="/docs/collect.png"
+                        alt="Collect Edition modal showing deterministic on-chain SVG edition card"
+                        loading="lazy"
+                        className="w-full h-auto block"
+                      />
+                    </figure>
                   </div>
                   <div>
                     <h2 className="font-display text-lg font-semibold text-[var(--fg)]">3. Direct Tips &amp; 5% Referral Rewards</h2>
@@ -326,18 +351,42 @@ export const DocsView: React.FC<DocsViewProps> = ({
                     <p className="mt-1.5">
                       The Write Studio gives you a wide distraction-free canvas with live word count, estimated reading time, live prose <strong>Preview</strong>, and automatic per-wallet multi-draft saving under the <strong>Drafts</strong> menu. You can also <strong>Import .md</strong> files with YAML frontmatter or <strong>Export .md</strong> backups anytime.
                     </p>
+                    <figure className="mt-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)]">
+                      <img
+                        src="/docs/studio.png"
+                        alt="Byline distraction-free Markdown Studio with Drafts and Import/Export"
+                        loading="lazy"
+                        className="w-full h-auto block"
+                      />
+                    </figure>
                   </div>
                   <div>
                     <h2 className="font-display text-lg font-semibold text-[var(--fg)]">3. Co-Author Splits &amp; Citation Royalties</h2>
                     <p className="mt-1.5">
                       Click <strong>Publish</strong> to set your edition price, supply cap (0 for open edition), optional Co-Author address and split (up to 50%), and select upstream essays under <strong>Cite Upstream Essays</strong> (up to 20% shared upstream). Every paid collect atomically distributes funds using zero-dust integer math.
                     </p>
+                    <figure className="mt-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)]">
+                      <img
+                        src="/docs/publish.png"
+                        alt="Publish Story modal with SVG edition preview, Co-Author split, and Citation Royalties"
+                        loading="lazy"
+                        className="w-full h-auto block"
+                      />
+                    </figure>
                   </div>
                   <div>
                     <h2 className="font-display text-lg font-semibold text-[var(--fg)]">4. Revisions, Publications, Issues &amp; Perks</h2>
                     <p className="mt-1.5">
                       Open <strong>My Articles</strong> from the wallet menu to view earnings and click <strong>Edit</strong> to record a new hash-chained SHA-256 revision (<code>UpdatePost</code>). On the <strong>Issues</strong> page, click <strong>+ New Publication</strong>, <strong>+ Publish Issue</strong> to bundle multiple live essays with automatic revenue splits, and <strong>+ Create Perk</strong> to reward verified collectors cross-realm.
                     </p>
+                    <figure className="mt-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)]">
+                      <img
+                        src="/docs/issues.png"
+                        alt="Curated Issues and Collector Perks page"
+                        loading="lazy"
+                        className="w-full h-auto block"
+                      />
+                    </figure>
                   </div>
                 </div>
               </div>
