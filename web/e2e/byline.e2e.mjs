@@ -526,7 +526,7 @@ async function run() {
       { label: "Tablet (768x1024)", width: 768, height: 1024 },
       { label: "Mobile (390x844)", width: 390, height: 844 },
     ];
-    const routes = ["/", "/explore", "/press", "/@clara", "/@clara/permanent-essays", "/collection", "/stories", "/studio"];
+    const routes = ["/", "/explore", "/press", "/@clara", "/@clara/permanent-essays", "/collection", "/stories", "/studio", "/docs"];
 
     for (const vp of viewports) {
       try {
@@ -647,6 +647,41 @@ async function run() {
       );
     } catch (e) {
       fail("T19. Live Blockchain Sync Proof", e);
+    }
+
+    // T20: GitBook Docs & Legal Hub (/docs, sidebar navigation, contracts, terms, privacy, cookies, legal)
+    try {
+      const ctxD = await createWalletContext(browser, WALLET_A);
+      const pageD = await ctxD.newPage();
+      pageD.on("pageerror", (e) => pageErrors.push(`[Docs] ${e.message}`));
+
+      await pageD.goto(`${BASE_URL}/docs`, { waitUntil: "networkidle" });
+      await pageD.waitForTimeout(400);
+      assert.ok((await pageD.locator("h1").first().innerText()).includes("Overview & Quickstart"));
+
+      for (const [label, expectedH1] of [
+        ["Reader & Collector Guide", "Reader & Collector Guide"],
+        ["Writer & Curator Guide", "Writer & Curator Guide"],
+        ["Smart Contracts & SDK", "Smart Contracts & SDK"],
+        ["Security & Permanence", "Security & Permanence Model"],
+        ["Terms of Service", "Terms of Service"],
+        ["Privacy Policy", "Privacy Policy"],
+        ["Cookie & Storage Policy", "Cookie & Local Storage Policy"],
+        ["Legal & Open-Source", "Legal & Open-Source License"],
+      ]) {
+        await pageD.locator("aside").getByRole("button", { name: label }).click();
+        await pageD.waitForTimeout(150);
+        const h1 = await pageD.locator("article h1").first().innerText();
+        assert.ok(h1.includes(expectedH1), `Expected "${expectedH1}", got "${h1}"`);
+      }
+
+      // Direct alias /terms should open Terms of Service
+      await pageD.goto(`${BASE_URL}/terms`, { waitUntil: "networkidle" });
+      assert.ok((await pageD.locator("article h1").first().innerText()).includes("Terms of Service"));
+      await ctxD.close();
+      pass("T20. GitBook Docs & Legal Hub (all 9 sections + /terms alias)");
+    } catch (e) {
+      fail("T20. Docs & Legal Hub", e);
     }
 
     // T17: Zero uncaught page errors across ALL wallets, POVs & viewports

@@ -5,6 +5,7 @@ import { ArticleReaderView } from "@/components/ArticleReaderView";
 import { CollectModal } from "@/components/CollectModal";
 import { CollectionView } from "@/components/CollectionView";
 import { CreatorHubView } from "@/components/CreatorHubView";
+import { DocsView, type DocsSectionId } from "@/components/DocsView";
 import { ExploreView } from "@/components/ExploreView";
 import { LandingView } from "@/components/LandingView";
 import { MyArticlesView } from "@/components/MyArticlesView";
@@ -72,7 +73,20 @@ type ViewState =
   | { kind: "stories" }
   | { kind: "creator"; handle: string }
   | { kind: "post"; postId?: number; handle?: string; slug?: string }
-  | { kind: "studio" };
+  | { kind: "studio" }
+  | { kind: "docs"; section: DocsSectionId };
+
+const DOCS_SECTIONS: DocsSectionId[] = [
+  "quickstart",
+  "reader",
+  "writer",
+  "contracts",
+  "security",
+  "terms",
+  "privacy",
+  "cookies",
+  "legal",
+];
 
 function parseViewFromPath(pathname: string): ViewState {
   const clean = pathname.replace(/\/+$/, "") || "/";
@@ -81,6 +95,14 @@ function parseViewFromPath(pathname: string): ViewState {
   if (clean === "/collection") return { kind: "collection" };
   if (clean === "/stories") return { kind: "stories" };
   if (clean === "/studio") return { kind: "studio" };
+  if (clean === "/docs") return { kind: "docs", section: "quickstart" };
+  if (clean.startsWith("/docs/")) {
+    const seg = clean.slice(6).toLowerCase() as DocsSectionId;
+    return { kind: "docs", section: DOCS_SECTIONS.includes(seg) ? seg : "quickstart" };
+  }
+  if (clean === "/terms" || clean === "/privacy" || clean === "/cookies" || clean === "/legal") {
+    return { kind: "docs", section: clean.slice(1) as DocsSectionId };
+  }
   if (clean.startsWith("/@") && clean.length > 2) {
     const rest = clean.slice(2);
     const slashIdx = rest.indexOf("/");
@@ -110,6 +132,8 @@ function viewToPath(v: ViewState, allPosts: ArticlePost[] = []): string {
       return "/stories";
     case "studio":
       return "/studio";
+    case "docs":
+      return v.section === "quickstart" ? "/docs" : `/docs/${v.section}`;
     case "creator":
       return `/@${encodeURIComponent(v.handle)}`;
     case "post": {
@@ -1269,6 +1293,18 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => setView({ kind: "docs", section: "quickstart" })}
+              className={`hidden md:inline-flex rounded-xl px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                view.kind === "docs"
+                  ? "bg-[var(--surface-subtle)] text-[var(--fg)]"
+                  : "text-[var(--muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              Docs
+            </button>
+
+            <button
+              type="button"
               onClick={openWrite}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
                 view.kind === "studio" && studioMode === "write"
@@ -1575,6 +1611,15 @@ export default function App() {
           />
         )}
 
+        {view.kind === "docs" && (
+          <DocsView
+            section={view.section}
+            onSelectSection={(sec) => setView({ kind: "docs", section: sec })}
+            onOpenExplore={() => setView({ kind: "explore" })}
+            onOpenStudio={openWrite}
+          />
+        )}
+
         {view.kind === "studio" &&
           (account ? (
             <Suspense
@@ -1650,6 +1695,48 @@ export default function App() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      {/* Editorial Footer with Docs & Legal Links */}
+      <footer className="border-t border-[var(--border)] bg-[var(--bg)]">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-5 py-8 text-xs text-[var(--muted)] sm:flex-row sm:items-center sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="font-display text-sm font-semibold text-[var(--fg)]">Byline</span>
+            <span>·</span>
+            <span>Permanent on-chain publishing on Gno.land</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button type="button" onClick={() => setView({ kind: "docs", section: "quickstart" })} className="hover:text-[var(--fg)] cursor-pointer">
+              Docs
+            </button>
+            <button type="button" onClick={() => setView({ kind: "docs", section: "contracts" })} className="hover:text-[var(--fg)] cursor-pointer">
+              Contracts
+            </button>
+            <button type="button" onClick={() => setView({ kind: "docs", section: "security" })} className="hover:text-[var(--fg)] cursor-pointer">
+              Security
+            </button>
+            <button type="button" onClick={() => setView({ kind: "docs", section: "terms" })} className="hover:text-[var(--fg)] cursor-pointer">
+              Terms
+            </button>
+            <button type="button" onClick={() => setView({ kind: "docs", section: "privacy" })} className="hover:text-[var(--fg)] cursor-pointer">
+              Privacy
+            </button>
+            <button type="button" onClick={() => setView({ kind: "docs", section: "cookies" })} className="hover:text-[var(--fg)] cursor-pointer">
+              Cookies
+            </button>
+            <button type="button" onClick={() => setView({ kind: "docs", section: "legal" })} className="hover:text-[var(--fg)] cursor-pointer">
+              Legal
+            </button>
+            <a
+              href="https://github.com/shoaround/Byline"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[var(--fg)]"
+            >
+              GitHub
+            </a>
+          </div>
+        </div>
+      </footer>
 
       {/* Sign In Benefits Modal */}
       <SignInModal
