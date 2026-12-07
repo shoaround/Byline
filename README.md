@@ -5,7 +5,8 @@
 Byline combines the distraction-free reading and writing craft of Medium with the on-chain permanence and collectibility of Mirror. Creators claim an on-chain Creator Hub (bio, structured social links, direct GNOT Tip Jar, and live Supporter Wall), write long-form Markdown essays with hash-chained SHA-256 provenance, mint transferable **GRC721 deterministic SVG Editions**, and automatically stream zero-dust **Citation Royalties** upstream whenever downstream articles cite prior work.
 
 - **Live Testnet Core Realm (`gnoweb`):** https://onyx.testnets.gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/hub
-- **Live Web App:** *(Update after Vercel deploy)*
+- **Live Web App:** https://byline-ochre.vercel.app/
+- **Documentation & Legal Hub:** https://byline-ochre.vercel.app/docs
 - **Demo Video:** *(Update after YouTube / DoraHacks upload)*
 
 ---
