@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Concept C: Colophon Pressmark Seal -->
+  <!-- Open-notched press frame -->
+  <path fill="#000000" d="
+    M 36 36
+    H 220
+    V 146
+    H 188
+    V 68
+    H 68
+    V 188
+    H 146
+    V 220
+    H 36
+    Z
+  "/>
+  <!-- Internal headline rule + shorter byline rule -->
+  <rect x="92" y="96" width="72" height="24" fill="#000000"/>
+  <rect x="92" y="136" width="44" height="24" fill="#000000"/>
+  <!-- Corner edition stamp square -->
+  <rect x="172" y="172" width="48" height="48" fill="#000000"/>
+</svg>

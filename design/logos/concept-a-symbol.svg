@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Concept A: Split B / Editorial Rule -->
+  <!-- Left vertical press spine -->
+  <rect x="44" y="36" width="44" height="184" fill="#000000"/>
+  <!-- Upper D-bowl (slightly narrower for optical balance) -->
+  <path d="M 106 36 H 158 A 41 41 0 0 1 158 118 H 106 Z" fill="#000000"/>
+  <!-- Lower D-bowl (wider base for visual stability) -->
+  <path d="M 106 134 H 168 A 43 43 0 0 1 168 220 H 106 Z" fill="#000000"/>
+</svg>

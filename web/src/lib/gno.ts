@@ -1,0 +1,208 @@
+import type {
+  ArticlePost,
+  CollectorEditionItem,
+  CollectorPerk,
+  CreatorDetail,
+  CreatorProfile,
+  HubStats,
+  PostDetail,
+  PostNote,
+  PressIssue,
+  PressPublication,
+} from "@/types";
+
+export const GNO_RPC_URL =
+  import.meta.env.VITE_GNO_RPC || "https://rpc.latest.testnets.gno.land";
+export const BYLINE_REALM_PATH =
+  import.meta.env.VITE_REALM_PATH ||
+  "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/hub";
+export const BYLINE_PRESS_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/press");
+export const BYLINE_PERKS_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/perks");
+export const GNOWEB_BASE_URL =
+  import.meta.env.VITE_GNOWEB_URL || "https://onyx.testnets.gno.land";
+
+function toHex(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  return (
+    "0x" +
+    Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+
+function fromBase64(b64: string): string {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+/**
+ * Unwraps Gno vm/qeval string return format: ("<go-quoted-string>" string)
+ */
+function unwrapGnoStringResult(raw: string): string {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^\((".*")\s+string\)$/s);
+  if (match && match[1]) {
+    try {
+      return JSON.parse(match[1]);
+    } catch {
+      return match[1].slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
+const CACHE_TTL_MS = 30_000;
+const evalCache = new Map<string, { value: string; expiresAt: number }>();
+
+export function invalidateGnoCache(): void {
+  evalCache.clear();
+}
+
+export async function queryRealmEval(
+  expression: string,
+  bypassCache = false,
+  pkgPath = BYLINE_REALM_PATH
+): Promise<string> {
+  const now = Date.now();
+  const cacheKey = `${pkgPath}::${expression}`;
+  if (!bypassCache) {
+    const cached = evalCache.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.value;
+    }
+  }
+
+  const payload = `${pkgPath}.${expression}`;
+  const queryUrl = `${GNO_RPC_URL.replace(/\/+$/, "")}/abci_query?path=%22vm/qeval%22&data=${toHex(payload)}`;
+  const res = await fetch(queryUrl);
+
+  if (!res.ok) {
+    throw new Error(`RPC HTTP ${res.status}`);
+  }
+  const json = await res.json();
+  const resp = json?.result?.response;
+  if (!resp || resp.ResponseBase?.Error) {
+    const errText = resp?.ResponseBase?.Log || resp?.Log || "Realm query failed";
+    throw new Error(String(errText));
+  }
+  const b64 = resp.ResponseBase?.Data || resp.Value || "";
+  if (!b64) {
+    throw new Error("Empty ABCI response");
+  }
+  const decoded = fromBase64(b64);
+  const value = unwrapGnoStringResult(decoded);
+  evalCache.set(cacheKey, { value, expiresAt: now + CACHE_TTL_MS });
+  return value;
+}
+
+export function formatGnot(ugnot: number): string {
+  if (!ugnot || ugnot <= 0) return "0 GNOT";
+  const whole = Math.floor(ugnot / 1_000_000);
+  const frac = ugnot % 1_000_000;
+  if (frac === 0) return `${whole} GNOT`;
+  const fracStr = String(frac).padStart(6, "0").replace(/0+$/, "");
+  return `${whole}.${fracStr} GNOT`;
+}
+
+export function shortAddr(addr: string): string {
+  if (!addr || addr.length <= 16) return addr;
+  return `${addr.slice(0, 10)}...${addr.slice(-6)}`;
+}
+
+export async function fetchHubStats(): Promise<HubStats> {
+  const raw = await queryRealmEval("GetStatsJSON()");
+  return JSON.parse(raw) as HubStats;
+}
+
+export async function fetchCreators(offset = 0, limit = 24): Promise<CreatorProfile[]> {
+  const raw = await queryRealmEval(`ListCreatorsJSON()`);
+  const list = JSON.parse(raw) as CreatorProfile[];
+  return list.slice(offset, offset + limit);
+}
+
+export async function fetchCreatorDetail(handle: string): Promise<CreatorDetail> {
+  const safe = JSON.stringify(handle);
+  const [profRaw, postsRaw, tipsRaw] = await Promise.all([
+    queryRealmEval(`GetProfileJSON(${safe})`),
+    queryRealmEval(`GetCreatorPostsJSON(${safe})`),
+    queryRealmEval(`GetCreatorTipsJSON(${safe})`),
+  ]);
+  const profile = JSON.parse(profRaw);
+  if (!profile || profile.error) throw new Error(profile?.error || "Creator not found");
+  const posts = JSON.parse(postsRaw) as ArticlePost[];
+  const tips = JSON.parse(tipsRaw);
+  return { profile, posts, tips } as CreatorDetail;
+}
+
+export async function fetchPosts(offset = 0, limit = 24): Promise<ArticlePost[]> {
+  const raw = await queryRealmEval(`ListPostsJSON(${offset + limit})`);
+  const list = JSON.parse(raw) as ArticlePost[];
+  return list.slice(offset, offset + limit);
+}
+
+export async function fetchPostDetail(postId: number): Promise<PostDetail> {
+  const raw = await queryRealmEval(`GetPostJSON(${postId})`);
+  const post = JSON.parse(raw);
+  if (!post || post.error) throw new Error(post?.error || "Post not found");
+  return {
+    post,
+    editions: [],
+    revisions: [],
+  } as unknown as PostDetail;
+}
+
+export async function fetchEditionSVG(tokenId: number): Promise<string> {
+  return queryRealmEval(`GetEditionSVG(${tokenId})`);
+}
+
+export async function fetchCollectorEditions(addr: string): Promise<CollectorEditionItem[]> {
+  const raw = await queryRealmEval(`GetCollectorEditionsJSON(${JSON.stringify(addr)})`);
+  const parsed = JSON.parse(raw) as Array<Record<string, unknown>>;
+  if (!Array.isArray(parsed)) return [];
+  return parsed.map((row) => {
+    if (row.edition && typeof row.edition === "object") {
+      return row as unknown as CollectorEditionItem;
+    }
+    return {
+      edition: {
+        tokenId: Number(row.tokenId || 0),
+        postId: Number(row.postId || 0),
+        serial: Number(row.serial || 1),
+        collector: String(row.collector || addr),
+        paidUgnot: Number(row.paidUgnot || 0),
+        referrer: String(row.referrer || ""),
+        mintedHeight: Number(row.mintedHeight || 0),
+        mintedUnix: Number(row.mintedUnix || 0),
+      },
+      postTitle: String(row.title || row.postTitle || "Untitled Edition"),
+      authorHandle: String(row.authorHandle || "unknown"),
+      slug: String(row.slug || "edition"),
+      maxSupply: Number(row.maxSupply || 0),
+    };
+  });
+}
+
+export async function fetchPostNotes(postId: number): Promise<PostNote[]> {
+  const raw = await queryRealmEval(`GetPostNotesJSON(${postId})`);
+  return JSON.parse(raw) as PostNote[];
+}
+
+export async function fetchPressPublications(): Promise<PressPublication[]> {
+  const raw = await queryRealmEval("GetPublicationsJSON()", false, BYLINE_PRESS_PATH);
+  return JSON.parse(raw) as PressPublication[];
+}
+
+export async function fetchPressIssues(): Promise<PressIssue[]> {
+  const raw = await queryRealmEval("GetIssuesJSON()", false, BYLINE_PRESS_PATH);
+  return JSON.parse(raw) as PressIssue[];
+}
+
+export async function fetchCollectorPerks(): Promise<CollectorPerk[]> {
+  const raw = await queryRealmEval("GetPerksJSON()", false, BYLINE_PERKS_PATH);
+  return JSON.parse(raw) as CollectorPerk[];
+}

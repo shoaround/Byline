@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  /* Warm Newsprint (Light Default) */
+  --bg: #F7F5F0;
+  --surface: #FFFFFF;
+  --surface-subtle: #EFECE4;
+  --surface-hover: #F2EFE8;
+  --fg: #171614;
+  --fg-body: #32302B;
+  --muted: #6E6A61;
+  --accent: #C84B31;
+  --accent-soft: rgba(200, 75, 49, 0.10);
+  --accent-fg: #FFFFFF;
+  --border: rgba(23, 22, 20, 0.09);
+  --border-strong: rgba(23, 22, 20, 0.18);
+  --shadow-sm: 0 1px 2px rgba(23, 22, 20, 0.04), 0 4px 12px rgba(23, 22, 20, 0.03);
+  --shadow-md: 0 8px 30px rgba(23, 22, 20, 0.07);
+  --shadow-float: 0 12px 40px rgba(23, 22, 20, 0.14);
+  --error: #B91C1C;
+}
+
+.dark {
+  /* Warm Archival Dark Mode */
+  --bg: #131210;
+  --surface: #1B1A17;
+  --surface-subtle: #23211D;
+  --surface-hover: #262420;
+  --fg: #F4F1EA;
+  --fg-body: #D6D1C7;
+  --muted: #9A9489;
+  --accent: #E26348;
+  --accent-soft: rgba(226, 99, 72, 0.14);
+  --accent-fg: #131210;
+  --border: rgba(244, 241, 234, 0.09);
+  --border-strong: rgba(244, 241, 234, 0.18);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 14px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 10px 34px rgba(0, 0, 0, 0.4);
+  --shadow-float: 0 14px 44px rgba(0, 0, 0, 0.55);
+  --error: #F87171;
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.editorial-prose {
+  font-size: 1.09375rem;
+  line-height: 1.85;
+  color: var(--fg-body);
+}
+
+.editorial-prose h1,
+.editorial-prose h2,
+.editorial-prose h3 {
+  font-family: var(--font-display);
+  color: var(--fg);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-top: 2.25rem;
+  margin-bottom: 0.85rem;
+  line-height: 1.25;
+}
+
+.editorial-prose h2 {
+  font-size: 1.65rem;
+}
+
+.editorial-prose h3 {
+  font-size: 1.3rem;
+}
+
+.editorial-prose p {
+  margin-bottom: 1.35rem;
+}
+
+.editorial-prose code {
+  font-family: var(--font-mono);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.12rem 0.42rem;
+  font-size: 0.85em;
+  color: var(--accent);
+}
+
+.editorial-prose blockquote {
+  background: var(--surface-subtle);
+  border-radius: 14px;
+  padding: 1.25rem 1.5rem;
+  margin: 1.75rem 0;
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+/* Universal tactile press & smooth interaction feedback for all buttons */
+button:not(:disabled) {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease,
+    box-shadow 160ms ease;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* Medium-style blend for @uiw/react-md-editor */
+.byline-md-editor .w-md-editor {
+  background-color: var(--surface) !important;
+  color: var(--fg) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.byline-md-editor .w-md-editor-toolbar {
+  background-color: var(--surface-subtle) !important;
+  border-bottom: 1px solid var(--border) !important;
+  padding: 6px 10px !important;
+}
+.byline-md-editor .w-md-editor-text-input,
+.byline-md-editor .w-md-editor-text-pre > code {
+  font-family: var(--font-sans) !important;
+  font-size: 16.5px !important;
+  line-height: 1.7 !important;
+  color: var(--fg-body) !important;
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@byline/sdk",
+  "version": "3.0.0",
+  "description": "Typed JavaScript/TypeScript SDK for the Byline v3 on-chain publishing protocol on Gno.land (onyx-1).",
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "scripts": {
+    "test": "node --test ./sdk.test.mjs"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@byline/mcp",
+  "version": "3.0.0",
+  "description": "Model Context Protocol (MCP) stdio server for querying and verifying Byline v3 on Gno.land.",
+  "type": "module",
+  "bin": {
+    "byline-mcp": "./server.mjs"
+  },
+  "scripts": {
+    "start": "node ./server.mjs",
+    "test": "node --test ./mcp.test.mjs"
+  },
+  "license": "MIT"
+}

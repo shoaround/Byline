@@ -1,0 +1,10 @@
+{
+  "name": "@byline/cli",
+  "version": "3.0.0",
+  "description": "Command-line publishing & provenance verification tool for Byline v3 on Gno.land.",
+  "type": "module",
+  "bin": {
+    "byline": "./bin/byline.mjs"
+  },
+  "license": "MIT"
+}

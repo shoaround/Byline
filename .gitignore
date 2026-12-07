@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+.DS_Store
+.brand-preview/
+.agents/
+AGENTS.md
+CLAUDE.md
+docs/*.mp4
+docs/DEMO_SCRIPT_TEST.md
+docs/ELEVENLABS_VOICEOVER.txt
+docs/MEMORY.md

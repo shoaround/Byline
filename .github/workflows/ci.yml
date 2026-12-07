@@ -1,0 +1,50 @@
+name: Byline v3 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  gno-tests:
+    name: Gno Smart Contract Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Install Gno CLI v1.8.1
+        run: go install github.com/gnolang/gno/gnovm/cmd/gno@v1.8.1
+      - name: Run gno test across all Byline v3 modules
+        working-directory: gno
+        run: gno test -v ./...
+
+  web-build:
+    name: Web Frontend Typecheck & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  sdk-and-mcp-tests:
+    name: SDK & MCP Live Onyx-1 Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test packages/sdk/sdk.test.mjs
+      - run: node --test packages/mcp/mcp.test.mjs
+      - run: node packages/cli/bin/byline.mjs stats
