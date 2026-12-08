@@ -4,7 +4,7 @@
  */
 
 export const DEFAULT_CONFIG = {
-  rpcUrl: "https://rpc.latest.testnets.gno.land:443",
+  rpcUrl: "https://rpc.onyx.testnets.gno.land:443",
   namespace: "g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38",
   hubPath: "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/hub",
   perksPath: "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/perks",

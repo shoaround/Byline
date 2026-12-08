@@ -12,7 +12,7 @@ import type {
 } from "@/types";
 
 export const GNO_RPC_URL =
-  import.meta.env.VITE_GNO_RPC || "https://rpc.latest.testnets.gno.land";
+  import.meta.env.VITE_GNO_RPC || "https://rpc.onyx.testnets.gno.land";
 export const BYLINE_REALM_PATH =
   import.meta.env.VITE_REALM_PATH ||
   "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/hub";

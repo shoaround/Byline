@@ -1,10 +1,10 @@
 # Architecture Decision Records (ADR): Byline
 
-## ADR-001: Split Composable Package (`p/byline/svgcard`) and Stateful Realm (`r/byline/hub`)
+## ADR-001: Split Composable Pure Packages (`p/byline/v3/{splits,mdproof,svgcard}`) and Stateful Realms (`r/byline/v3/{hub,perks,press}`)
 - **Status:** Accepted
-- **Context:** Gno.land rewards composable architecture, and the Builder Retention Prize specifically requires at least one external project to import or use our work.
-- **Decision:** Extract deterministic SVG card rendering, profile badge rendering, integer GNOT formatting, and XML escaping into a stateless pure package `gno.land/p/byline/svgcard`, imported by `gno.land/r/byline/hub`.
-- **Consequences:** Any Gno realm can import `svgcard` without pulling in hub state, and `svgcard` can be independently unit tested and audited.
+- **Context:** Gno.land rewards composable architecture where external realms can import deterministic libraries without pulling in mutable realm state.
+- **Decision:** Extract zero-dust basis-points payouts (`p/byline/v3/splits`), domain-separated SHA-256 revision hashing & citation parsing (`p/byline/v3/mdproof`), and deterministic Swiss SVG card rendering (`p/byline/v3/svgcard`) into stateless pure packages imported by `r/byline/v3/hub`, `r/byline/v3/perks`, and `r/byline/v3/press`.
+- **Consequences:** Any Gno realm can import Byline pure packages independently, and each module is independently unit tested and audited.
 
 ## ADR-002: Zero-Custody Atomic Payouts with `IsUserCall()` Guard
 - **Status:** Accepted
@@ -24,8 +24,8 @@
 - **Decision:** Expose clean JSON query functions (`GetStatsJSON`, `ListCreatorsJSON`, `GetCreatorJSON`, `ListPostsJSON`, `GetPostJSON`, `GetEditionSVG`) directly from the realm, queried from the React 19 + Vite + Tailwind v4 PWA via Tendermint2 `abci_query` (`vm/qeval`), with Adena Wallet signing `/vm.m_call` transactions.
 - **Consequences:** Fully static deployable frontend, instant `gnoweb` fallback, and graceful preview mode before/between testnet resets.
 
-## ADR-005: Match Prism Frontend Tech Stack
+## ADR-005: Static-First Frontend & Zero-Backend PWA Architecture
 - **Status:** Accepted
-- **Context:** Consistency across our hackathon projects speeds up iteration and reuses proven tooling.
-- **Decision:** Use React 19, Vite 6, TypeScript 5.7, Tailwind CSS v4 (`@tailwindcss/vite`), Framer Motion 12, GSAP, Lucide React, and `vite-plugin-pwa`.
-- **Consequences:** Fast production builds (~4s), clean PWA support, and zero framework boilerplate.
+- **Context:** An on-chain publishing reader should load quickly with zero server maintenance, crisp editorial typography, and full offline-capable static hosting.
+- **Decision:** Use React 19, Vite 6, TypeScript 5.7, Tailwind CSS v4 (`@tailwindcss/vite`), Framer Motion 12, Lucide React, code-split Studio views (`React.lazy`), and `vite-plugin-pwa`.
+- **Consequences:** Fast production builds (~4s), lean `152 kB` gzip initial bundle, clean PWA support, and zero backend infrastructure.

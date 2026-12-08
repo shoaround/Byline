@@ -7,7 +7,12 @@ Byline combines the distraction-free reading and writing craft of Medium with th
 - **Live Testnet Core Realm (`gnoweb`):** https://onyx.testnets.gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/hub
 - **Live Web App:** https://byline-ochre.vercel.app/
 - **Documentation & Legal Hub:** https://byline-ochre.vercel.app/docs
-- **Demo Video:** *(Update after YouTube / DoraHacks upload)*
+
+## Product Preview
+
+| Explore Feed & On-Chain Editions | Collect GRC721 SVG Edition & Citation Split | Editorial Collectives & Issues |
+| :---: | :---: | :---: |
+| ![Explore Feed](./web/public/docs/explore.png) | ![Collect Edition](./web/public/docs/collect.png) | ![Editorial Collectives](./web/public/docs/issues.png) |
 
 ---
 

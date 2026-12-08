@@ -144,7 +144,7 @@ export async function callBylineContract(params: {
         },
       },
     ],
-    gasFee: 2500000,
+    gasFee: 1000000,
     gasWanted: 25000000,
     memo: params.memo || "Byline",
   });
