@@ -111,7 +111,7 @@ npm run dev
 ```
 
 ### Automated Test Suites (100% Passing)
-- **Gno Smart Contracts (`48/48` pure v3 tests PASS):**
+- **Gno Smart Contracts (`52/52` pure v3 tests PASS, including 1,000-case property-based zero-dust fuzz suite):**
   ```bash
   cd gno
   gno test -v ./...
