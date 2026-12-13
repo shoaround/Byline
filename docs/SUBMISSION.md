@@ -17,7 +17,7 @@
 - **Media Assets:**
   - Banner (`1600x900`): `docs/byline-banner.png`
   - Video Thumbnail (`1280x720`): `docs/byline-thumbnail.png`
-  - Flagship Demo Video (`1920x1080`, `60.63s`): `docs/byline-demo-v4.mp4`
+  - Flagship Demo Video (`1920x1080`, `85.17s`): `docs/byline-demo-v4.mp4`
   - Synced Narration Script: `docs/DEMO_SCRIPT.md` & `docs/ELEVENLABS_VOICEOVER.txt`
 
 ## 2. Short Description (DoraHacks)
@@ -33,13 +33,17 @@ What makes Byline uniquely Gno-native is its **2-Hop Citation Royalty Graph** an
 - **Cross-Realm Composability (`r/byline/v4/perks` + `r/byline/v4/press`):** Third-party realms verify edition ownership via `hub.HasCollected`, `hub.IsSupporter`, and `hub.IsActiveMember` to gate perks or curate multi-author Publication Issues with atomic splits.
 - **Full Developer & AI Distribution:** Ships with `@byline/sdk`, `@byline/cli` (`byline publish`, `byline rss`, `byline verify`), and a **12-tool `@byline/mcp` stdio server**, backed by **15/15 passing Gno v4 test & lint suites**, **29/29 Playwright E2E tests**, and **2/2 live MCP tests**.
 
-## 3. 60-Second 1080p Flagship Demo Shotlist (`docs/byline-demo-v4.mp4`)
+## 3. 85-Second 1080p Full-Feature Flagship Demo Shotlist (`docs/byline-demo-v4.mp4`)
 
 | Time | Screen | What is Shown |
 | :--- | :--- | :--- |
-| **0:00 - 0:10** | Explore (`/explore`) & `Ctrl+K` | Topic chips (`#gno`, `All`), sort by `Most Collected`, and global `Ctrl+K` Command Palette jump to Post #1. |
-| **0:10 - 0:16** | Article Reader (`/p/1`) | Multi-part Series Banner (`Deterministic Media`, `Part 1 of 2`), Revision History `v1 -> v2` diff modal, quote-anchored Margin Notes, Collector Perks, and `1200x630` risograph Share Card PNG preview. |
-| **0:16 - 0:27** | 2-Hop Citation DAG (`/@elena/transitive-citation-royalties`) | In-Article Citation Graph SVG (`Hop-1 75%`, `Hop-2 25%`), pinned note & reply, and Collect Edition modal with Swiss GRC721 SVG card and batch/gift controls. |
-| **0:27 - 0:42** | Creator Hub (`/@clara`) & Studio (`/studio`) | Patron Pass (`2 GNOT / 30d`), `Series` & `Collected` tabs, and Studio Publish modal with Collect Limits (`Max Per Wallet`, `Collect Window`), Cover URL, Series, and Member-Free toggle. |
-| **0:42 - 0:54** | Secondary Market (`/market`) & Bounties (`/bounties`) | Floor Prices bar, `1.2 GNOT` 90/10 listing, Active Offers, Article-Wide Floor Offers, Recent Secondary Sales, and Escrowed Research Bounty #1. |
-| **0:54 - 1:01** | Collection (`/collection`) | Owned GRC721 SVG editions and 1-click `Verify Proof` modal confirming `VALID` SHA-256 hash-chain provenance. |
+| **0:00 - 0:14** | Landing (`/`) & Explore (`/explore`, `Ctrl+K`) | Interactive atomic payout simulator, topic chips (`#gno`, `All`), sort by `Most Collected`, and global `Ctrl+K` Command Palette jump to Post #1. |
+| **0:14 - 0:18** | Article Reader (`/p/1`) | Multi-part Series Banner (`Deterministic Media`, `Part 1 of 2`), Revision History `v1 -> v2` diff modal, cross-realm Collector Perks, Margin Notes, and `1200x630` risograph Share Card PNG preview. |
+| **0:18 - 0:27** | 2-Hop Citation DAG (`/@elena/transitive-citation-royalties`) | In-Article Citation Graph SVG (`Hop-1 75%`, `Hop-2 25%`), pinned note & reply, and Collect Edition modal with Swiss GRC721 SVG card, batch quantity (`+`), and gift recipient field. |
+| **0:27 - 0:38** | Creator Hub (`/@clara`) | Patron Pass (`2 GNOT / 30d`), Followers modal, `Series`, `Collected`, and `Supporter Wall` tabs. |
+| **0:38 - 0:45** | Creator Dashboard (`/stories`) | Earnings summary, Revenue CSV Export, Active Members modal, and article controls (`Collectors`, `Close Collect`, `Pin`, `Member-Free`). |
+| **0:45 - 0:51** | Markdown Studio (`/studio`) | Live Markdown editor with `[[cite:1]]` and Publish modal (`Max Per Wallet`, `Collect Window`, `Co-Author Split %`, `Cover Image URL`, `Assign Series`, `Free for Active Members`). |
+| **0:51 - 0:56** | Editorial Collectives (`/press`) | `Byline Quarterly` Editorial Collective and curated multi-author Issue 01 bundle. |
+| **0:56 - 1:02** | Secondary Market (`/market`) | Live stats, Floor Prices, `1.2 GNOT` 90/10 listing, Active Offers, Article-Wide Floor Offers, and Recent Secondary Sales. |
+| **1:02 - 1:07** | Research Bounties (`/bounties`) | Escrowed Research Bounty #1 and submitted article with 2-hop citation payout. |
+| **1:07 - 1:25** | Collection (`/collection`), Activity Bell & Docs (`/docs`) | `Verify Proof` (`VALID` SHA-256 chain), `Inspect JSON` (base64 `TokenURIOf`), `Highlights` tab, live Activity Bell, and `/docs` (`@byline/sdk`, `@byline/cli`, 12-tool `@byline/mcp`). |

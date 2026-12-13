@@ -1,31 +1,46 @@
-# Byline v4 Flagship Demo Script
+# Byline v4 Flagship Demo Script (Full 10-Scene Walkthrough)
 
-- **Video File:** `docs/byline-demo-v4.mp4` (`1920x1080`, 30fps, H.264, `60.63s` exact duration)
-- **Target Pace:** ~150 WPM (clean, direct, zero filler)
+- **Video File:** `docs/byline-demo-v4.mp4` (`1920x1080`, 30fps, H.264, `85.17s` exact duration, `4.59 MB`)
+- **Target Pace:** ~148 WPM (calibrated 1:1 to `85.17s`)
 - **Thumbnail:** `docs/byline-thumbnail.png`
 
 ---
 
-## Timestamped Shotlist & English Judge Narration
+## Timestamped Shotlist & English ElevenLabs Narration
 
-| Timestamp | Screen & Feature Shown | Spoken Narration (English) |
+| Timestamp | Screen & Features Shown | Spoken Narration (English) |
 | :--- | :--- | :--- |
-| **0:00 - 0:10** | `/explore` topic chips (`#gno`, `All`), sort by `Most Collected`, `Ctrl+K` Command Palette | "Byline is an on-chain publishing protocol built natively for Gno.land. From Explore, readers filter essays by topic or jump anywhere instantly using the global Command Palette." |
-| **0:10 - 0:16** | `/p/1` Series Banner (`Deterministic Media`), Revision History `v1 -> v2` diff, Margin Notes, `1200x630` Share Card PNG | "Articles support multi-part Series, SHA-256 revision diffs, quote-anchored margin notes, collector perks, and deterministic risograph share cards." |
-| **0:16 - 0:27** | `/@elena/transitive-citation-royalties` In-Article 2-Hop Citation DAG SVG & Collect Edition Modal | "Every inline citation builds a structural DAG. When someone collects an edition, GRC721 SVG mints settle atomically with zero custody: 75 percent to Hop-1 sources and 25 percent to Hop-2 ancestors." |
-| **0:27 - 0:42** | `/@clara` Creator Hub (`Patron Pass`, `Series`, `Collected`) & `/studio` Publish Modal (Collect Limits, Series, Member-Free) | "Creators run an on-chain hub with Patron Passes, pinned essays, and Studio controls for per-wallet collect caps, time windows, and member-free editions." |
-| **0:42 - 0:54** | `/market` (Floor Prices, `1.2 GNOT` 90/10 listing, Active Offers, Floor Offers, Trade History) & `/bounties` | "The secondary market enforces 90/10 perpetual royalties across edition offers, article-wide floor offers, and completed sales, alongside escrowed research bounties." |
-| **0:54 - 1:01** | `/collection` & `Verify Proof` SHA-256 Hash-Chain Modal | "Every collected edition is verifiable on-chain in one click against its SHA-256 revision hash chain." |
+| **0:00 - 0:14** | Landing (`/`) payout simulator + `/explore` (`#gno`, `All`, `Most Collected`, `Ctrl+K` Command Palette) | "Byline is an on-chain publishing protocol built natively for Gno.land, with zero protocol fee. From the Landing payout simulator to Explore, readers filter essays by topic or jump anywhere instantly with the global Command Palette." |
+| **0:14 - 0:18** | Reader (`/p/1`): Series Banner, `v1 -> v2` Revision Diff, Collector Perks, Margin Notes & `1200x630` Share Card PNG | "Inside any article, Byline supports multi-part Series, SHA 256 revision diffs, cross-realm collector perks, quote-anchored margin notes, and deterministic risograph share cards." |
+| **0:18 - 0:27** | 2-Hop Citation DAG (`/@elena/transitive-citation-royalties`), Pinned Note/Reply & Batch/Gift Collect Modal | "Inline citations automatically form a structural DAG. Collecting an edition mints a GRC 721 SVG card and settles atomically with zero custody, streaming 75 percent to Hop 1 sources and 25 percent to Hop 2 ancestors, with batch and gift minting built in." |
+| **0:27 - 0:38** | Creator Hub (`/@clara`): Patron Pass, Followers Modal, `Series`, `Collected` & `Supporter Wall` tabs | "Creators run an on-chain hub with Patron Passes, followers, Series, collected editions, and a Supporter Wall." |
+| **0:38 - 0:45** | Creator Dashboard (`/stories`): Earnings, Revenue CSV, Members Modal & Article Controls | "In the Stories dashboard, writers track earnings, export revenue CSVs, manage active members, and configure collect limits." |
+| **0:45 - 0:51** | Markdown Studio (`/studio`) & Publish Modal (Max Per Wallet, Collect Window, Co-Author Split, Cover, Series, Member-Free) | "In the Markdown Studio, authors set per-wallet caps, time windows, co-author splits, cover art, Series, and member-free access." |
+| **0:51 - 0:56** | Editorial Collectives & Issues (`/press`): `Byline Quarterly` Issue 01 | "Editorial Collectives curate multi-author Issues with atomic splits on Press." |
+| **0:56 - 1:02** | Secondary Market (`/market`): Floor Prices, `1.2 GNOT` 90/10 Listing, Active Offers, Floor Offers & Sale History | "The Secondary Market enforces 90 to 10 perpetual royalties across floor prices, listings, edition offers, floor offers, and completed sales," |
+| **1:02 - 1:07** | Escrowed Research Bounties (`/bounties`) | "alongside escrowed Research Bounties." |
+| **1:07 - 1:25** | Collection (`/collection`: `Verify Proof`, `Inspect JSON`, `Highlights`), Activity Bell & `/docs` (SDK, CLI, 12-Tool MCP) | "Finally, collectors verify SHA 256 hash-chain proofs, inspect base64 TokenURI JSON, track highlights and live notifications, or integrate via the SDK, CLI, and 12-tool MCP server." |
 
 ---
 
-## Panduan Naskah Bahasa Indonesia (`kamu/aku`)
+## Naskah ElevenLabs Bahasa Indonesia (Siap Pakai)
 
-Gunakan panduan ini jika kamu merekam voiceover versi Bahasa Indonesia sambil memutar `docs/byline-demo-v4.mp4`:
+```text
+Byline adalah protokol publishing on-chain yang dibangun native di Gno.land dengan nol persen biaya protokol. Dari simulator payout di Landing hingga halaman Explore, pembaca bisa filter topik atau langsung lompat ke mana saja lewat Command Palette.
 
-- **0:00 - 0:10 (Explore & Command Palette):** "Byline adalah protokol publishing on-chain yang dibangun native di Gno.land. Dari halaman Explore, pembaca bisa filter topik atau langsung lompat ke artikel mana saja lewat Command Palette."
-- **0:10 - 0:16 (Reader, Series, Revision Diff & Share Card):** "Setiap artikel mendukung multi-part Series, diff riwayat revisi SHA-256, catatan margin berbasis kutipan, perks kolektor, dan Share Card PNG risograph."
-- **0:16 - 0:27 (2-Hop Citation DAG & Collect Edition):** "Kutipan antar-artikel membentuk grafik DAG otomatis. Saat edisi dikoleksi, kartu SVG GRC721 tercetak dan royalti mengalir langsung tanpa kustodi: 75 persen ke sumber Hop-1 dan 25 persen ke Hop-2."
-- **0:27 - 0:42 (Creator Hub & Studio Collect Limits):** "Kreator punya hub sendiri lengkap dengan Patron Pass, Series, dan pengaturan Studio untuk batas per wallet, jendela waktu collect, serta akses gratis member."
-- **0:42 - 0:54 (Secondary Market & Bounties):** "Di Secondary Market, royalti abadi 90/10 tetap berjalan lewat sistem listing, offer per edisi, floor offer per artikel, hingga riwayat penjualan dan Research Bounties ber-escrow."
-- **0:54 - 1:01 (Collection & Verify Proof):** "Terakhir, keaslian setiap edisi bisa diverifikasi langsung on-chain lewat rantai hash SHA-256 dalam satu klik."
+Di dalam artikel, Byline mendukung multi-part Series, diff revisi SHA 256, perks kolektor lintas realm, catatan margin berbasis kutipan, dan share card PNG risograph.
+
+Setiap kutipan otomatis membentuk grafik DAG. Saat mengoleksi edisi, kartu SVG GRC 721 tercetak dan royalti mengalir tanpa kustodi, 75 persen ke sumber Hop 1 dan 25 persen ke Hop 2, lengkap dengan fitur batch dan gift minting.
+
+Kreator mengelola hub on-chain sendiri dengan Patron Pass, daftar pengikut, Series, koleksi, dan Supporter Wall.
+
+Di dashboard Stories, penulis memantau pendapatan, ekspor CSV, mengelola member aktif, dan mengatur batas koleksi.
+
+Di Markdown Studio, penulis mengatur batas per wallet, jendela waktu, split ko-penulis, gambar sampul, Series, dan akses gratis member.
+
+Kolektif editorial juga bisa mengkurasi Issue multi-penulis dengan pembagian royalti otomatis di halaman Press.
+
+Di Secondary Market, royalti abadi 90 banding 10 berlaku di floor price, listing, offer edisi, floor offer artikel, dan riwayat penjualan, berdampingan dengan Research Bounties ber-escrow.
+
+Terakhir, kolektor bisa verifikasi bukti hash SHA 256, inspeksi TokenURI JSON base64, pantau highlight dan notifikasi, atau integrasi lewat SDK, CLI, dan server MCP 12 tool.
+```
