@@ -6,7 +6,7 @@
 const NS = process.env.BYLINE_NAMESPACE || "g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38";
 
 export const DEFAULT_CONFIG = {
-  rpcUrl: process.env.BYLINE_RPC_URL || "https://rpc.onyx.testnets.gno.land:443",
+  rpcUrl: process.env.BYLINE_RPC_URL || process.env.BYLINE_RPC || "https://rpc.onyx.testnets.gno.land:443",
   namespace: NS,
   hubPath: process.env.BYLINE_HUB_PATH || `gno.land/r/${NS}/byline/v4/hub`,
   perksPath: process.env.BYLINE_PERKS_PATH || `gno.land/r/${NS}/byline/v4/perks`,
@@ -41,7 +41,7 @@ export class BylineClient {
 
   async abciQuery(path, dataStr) {
     const url = `${this.config.rpcUrl}/abci_query?path="${encodeURIComponent(path)}"&data=0x${toHex(dataStr)}`;
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
     if (!res.ok) {
       throw new Error(`RPC HTTP ${res.status}`);
     }

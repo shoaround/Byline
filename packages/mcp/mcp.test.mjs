@@ -1,6 +1,26 @@
-import test from "node:test";
+import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
-import { handleRpcMessage, TOOLS } from "./server.mjs";
+import { startMockAbciServer } from "../sdk/test-mock-rpc.mjs";
+
+let mockServer = null;
+let handleRpcMessage;
+let TOOLS;
+
+before(async () => {
+  if (!process.env.BYLINE_RPC_URL) {
+    mockServer = await startMockAbciServer();
+    process.env.BYLINE_RPC_URL = mockServer.url;
+  }
+  const mod = await import("./server.mjs");
+  handleRpcMessage = mod.handleRpcMessage;
+  TOOLS = mod.TOOLS;
+});
+
+after(async () => {
+  if (mockServer) {
+    await mockServer.close();
+  }
+});
 
 test("MCP initialize and tools/list expose all 12 Byline v4 tools", async () => {
   const init = await handleRpcMessage({ jsonrpc: "2.0", id: 1, method: "initialize" });
@@ -17,7 +37,7 @@ test("MCP initialize and tools/list expose all 12 Byline v4 tools", async () => 
   assert.ok(names.includes("byline_get_post_collectors"));
 });
 
-test("MCP tools/call queries live Byline v4 hub, series, market, and RSS", async () => {
+test("MCP tools/call queries Byline v4 hub, series, market, and RSS", async () => {
   const statsRes = await handleRpcMessage({
     jsonrpc: "2.0",
     id: 3,
@@ -25,7 +45,7 @@ test("MCP tools/call queries live Byline v4 hub, series, market, and RSS", async
     params: { name: "byline_get_stats", arguments: {} },
   });
   const stats = JSON.parse(statsRes.result.content[0].text);
-  assert.ok(stats.creators >= 1, "expected live creators >= 1");
+  assert.ok(stats.creators >= 1, "expected creators >= 1");
 
   const seriesRes = await handleRpcMessage({
     jsonrpc: "2.0",
@@ -34,7 +54,7 @@ test("MCP tools/call queries live Byline v4 hub, series, market, and RSS", async
     params: { name: "byline_list_series", arguments: {} },
   });
   const series = JSON.parse(seriesRes.result.content[0].text);
-  assert.ok(Array.isArray(series) && series.length >= 1, "expected live series >= 1");
+  assert.ok(Array.isArray(series) && series.length >= 1, "expected series >= 1");
 
   const mktRes = await handleRpcMessage({
     jsonrpc: "2.0",

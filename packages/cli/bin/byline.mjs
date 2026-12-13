@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { BylineClient, DEFAULT_CONFIG, formatGnot } from "../../sdk/index.mjs";
 
 const client = new BylineClient({
-  rpcUrl: process.env.BYLINE_RPC || DEFAULT_CONFIG.rpcUrl,
+  rpcUrl: process.env.BYLINE_RPC_URL || process.env.BYLINE_RPC || DEFAULT_CONFIG.rpcUrl,
   hubPath: process.env.BYLINE_HUB_PATH || DEFAULT_CONFIG.hubPath,
   pressPath: process.env.BYLINE_PRESS_PATH || DEFAULT_CONFIG.pressPath,
   perksPath: process.env.BYLINE_PERKS_PATH || DEFAULT_CONFIG.perksPath,
@@ -175,7 +175,7 @@ async function main() {
       "-gas-wanted", "15000000",
       "-broadcast",
       "-chainid", process.env.BYLINE_CHAIN_ID || "gnoland-1",
-      "-remote", process.env.BYLINE_RPC || DEFAULT_CONFIG.rpcUrl,
+      "-remote", process.env.BYLINE_RPC_URL || process.env.BYLINE_RPC || DEFAULT_CONFIG.rpcUrl,
       `-args=${slug}`,
       `-args=${title}`,
       `-args=${summary}`,

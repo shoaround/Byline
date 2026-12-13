@@ -1,4 +1,4 @@
-name: Byline v3 CI
+name: Byline v4 CI
 
 on:
   push:
@@ -17,9 +17,12 @@ jobs:
           go-version: "1.24"
       - name: Install Gno CLI v1.8.1
         run: go install github.com/gnolang/gno/gnovm/cmd/gno@v1.8.1
-      - name: Run gno test across all Byline v3 modules
+      - name: Run gno test across all Byline modules
         working-directory: gno
         run: gno test -v ./...
+      - name: Run gno lint across Byline v4 modules
+        working-directory: gno
+        run: gno lint ./p/byline/v4/... ./r/byline/v4/...
 
   web-build:
     name: Web Frontend Typecheck & Build
@@ -38,7 +41,7 @@ jobs:
       - run: npm run build
 
   sdk-and-mcp-tests:
-    name: SDK & MCP Live Onyx-1 Tests
+    name: SDK, CLI & MCP v4 Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,4 +50,4 @@ jobs:
           node-version: "22"
       - run: node --test packages/sdk/sdk.test.mjs
       - run: node --test packages/mcp/mcp.test.mjs
-      - run: node packages/cli/bin/byline.mjs stats
+      - run: node --test packages/cli/cli.test.mjs
