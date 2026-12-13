@@ -154,3 +154,33 @@ export async function callBylineContract(params: {
   }
   return res.data?.hash || "submitted";
 }
+
+export async function callBylineBatchContract(params: {
+  caller: string;
+  calls: Array<{ pkgPath?: string; func: string; args: string[]; sendUgnot?: number }>;
+  memo?: string;
+}): Promise<string> {
+  if (!window.adena) {
+    throw new Error("Adena Wallet is required to sign on-chain transactions.");
+  }
+  const messages = params.calls.map((c) => ({
+    type: "/vm.m_call" as const,
+    value: {
+      caller: params.caller,
+      send: c.sendUgnot && c.sendUgnot > 0 ? `${c.sendUgnot}ugnot` : "",
+      pkg_path: c.pkgPath || BYLINE_REALM_PATH,
+      func: c.func,
+      args: c.args,
+    },
+  }));
+  const res = await window.adena.DoContract({
+    messages,
+    gasFee: 1000000,
+    gasWanted: 35000000,
+    memo: params.memo || "Byline",
+  });
+  if (res.status === "failure" || (res.code !== 0 && res.code !== 200)) {
+    throw new Error(res.message || "Transaction rejected or failed");
+  }
+  return res.data?.hash || "submitted";
+}

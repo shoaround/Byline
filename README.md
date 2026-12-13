@@ -1,150 +1,107 @@
-# Byline v3
+# Byline
 
-**Permanent On-Chain Publishing, Creator Hubs, GRC721 Collectible Editions, Citation Royalty Graph, and Editorial Collectives on Gno.land (`onyx-1`).**
+**Permanent On-Chain Publishing, GRC721 Collectible Editions, 2-Hop Citation Royalty Graph, Secondary Market, and Escrowed Research Bounties on Gno.land.**
 
-Byline combines the distraction-free reading and writing craft of Medium with the on-chain permanence and collectibility of Mirror. Creators claim an on-chain Creator Hub (bio, structured social links, direct GNOT Tip Jar, and live Supporter Wall), write long-form Markdown essays with hash-chained SHA-256 provenance, mint transferable **GRC721 deterministic SVG Editions**, and automatically stream zero-dust **Citation Royalties** upstream whenever downstream articles cite prior work.
+Byline combines distraction-free long-form Markdown publishing with deterministic Gno.land settlement. Creators claim an on-chain Creator Hub, publish essays with SHA-256 revision provenance, mint transferable **GRC721 deterministic SVG Editions** (`TokenURIOf` JSON + `BurnEdition` storage reclamation), trade on an on-chain secondary market with 10% perpetual royalties, commission research via escrowed bounties, and stream zero-dust **2-Hop Transitive Citation Royalties** across `O(log N)` AVL trees with 0% protocol fee.
 
-- **Live Testnet Core Realm (`gnoweb`):** https://onyx.testnets.gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/hub
-- **Live Web App:** https://byline-ochre.vercel.app/
+- **Web App:** https://byline-ochre.vercel.app/
 - **Documentation & Legal Hub:** https://byline-ochre.vercel.app/docs
 
 ## Product Preview
 
-| Explore Feed & On-Chain Editions | Collect GRC721 SVG Edition & Citation Split | Editorial Collectives & Issues |
+| Explore Catalog & Essays | Collect GRC721 SVG Edition | Editorial Collectives & Issues |
 | :---: | :---: | :---: |
-| ![Explore Feed](./web/public/docs/explore.png) | ![Collect Edition](./web/public/docs/collect.png) | ![Editorial Collectives](./web/public/docs/issues.png) |
+| ![Explore Catalog](./web/public/docs/explore.png) | ![Collect Edition](./web/public/docs/collect.png) | ![Editorial Collectives](./web/public/docs/issues.png) |
 
 ---
 
-## Live `onyx-1` Testnet Deployments (All HTTP 200 Verified)
+## Key Capabilities
 
-Namespace: `g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38`
-
-| Module | Type | Live `gnoweb` URL | Role |
-| :--- | :--- | :--- | :--- |
-| **`p/byline/v3/splits`** | Pure Package | https://onyx.testnets.gno.land/p/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/splits | Reusable zero-dust integer basis-points payout engine (`sum == total`, overflow guard) |
-| **`p/byline/v3/mdproof`** | Pure Package | https://onyx.testnets.gno.land/p/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/mdproof | Domain-separated SHA-256 article hashing, revision hash-chaining, `[[cite:N]]` parser, strict URL sanitizer |
-| **`p/byline/v3/svgcard`** | Pure Package | https://onyx.testnets.gno.land/p/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/svgcard | Deterministic Swiss Editorial Print SVG generator, GRC721 base64 `TokenURI`, and SVG Citation Graph |
-| **`r/byline/v3/hub`** | Core Realm | https://onyx.testnets.gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/hub | Creator Hubs, Markdown Publishing, GRC721 Editions, Citation Royalties, Edition-Gated Collector Notes |
-| **`r/byline/v3/perks`** | Consumer Realm | https://onyx.testnets.gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/perks | Cross-realm collector & supporter gates (`hub.HasCollected` + `hub.IsSupporter`) |
-| **`r/byline/v3/press`** | Collective Realm | https://onyx.testnets.gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/press | Cross-realm Editorial Collectives & curated multi-author Issues with atomic zero-dust splits |
-
-### Verified Live `onyx-1` Proof Transactions
-
-| Action | Realm | Block | Proof Highlights |
-| :--- | :--- | :---: | :--- |
-| `RegisterProfile("@clara")` | `v3/hub` | `1655610` | `ProfileRegistered` event |
-| `CreatePublication("byline-quarterly")` | `v3/press` | `1655623` | `PublicationCreated` (15% editor cut) |
-| `PublishPost` #1 (`1.5 GNOT`, cap 50) | `v3/hub` | `1655636` | SHA-256 `contentHash` + `chainHash` |
-| `PublishPost` #2 (Free Open Edition) | `v3/hub` | `1655637` | SHA-256 `contentHash` + `chainHash` |
-| `CollectPost` #1 (`1.5 GNOT`) | `v3/hub` | `1655639` | Mints transferable GRC721 Token #1 |
-| `PostNote` #1 | `v3/hub` | `1655641` | Edition-gated reader marginalia |
-| `CreatePerk` & `ClaimPerk` #1 | `v3/perks` | `1655642` / `1655644` | Cross-realm `hub.HasCollected` gate |
-| `PublishIssue` & `CollectIssue` #1 (`1 GNOT`) | `v3/press` | `1655646` / `1655648` | Cross-realm multi-author atomic split |
-| `RegisterProfile("@marcus")` & `PublishPost` #3 (`[[cite:1]]`) | `v3/hub` | `1655772` / `1655774` | 2nd live creator auto-citing Post #1 (`1.2 GNOT`) |
-| `RegisterProfile("@elena")` & `PublishPostWithCitations` #4 | `v3/hub` | `1655775` / `1655777` | 3rd live creator citing `#1` & `#3` at prime `2,000,003 ugnot` (15% citation royalty) |
-| **`CollectPost` #4 (Live 3-Wallet Citation Split)** | `v3/hub` | **`1655779`** | **Tx `IPLOBoQEByo4nl6+cowGhsEYwCFea3IwFspihYpiszg=`**: splits `2,000,003 ugnot` atomically -> `1,600,003` (`@elena`) + `250,000` (`@marcus` citation+ref) + `150,000` (`@clara` citation) = **0 ugnot dust, 0 custody** |
-| **`TransferFrom` GRC721 Token #1 (`@clara` -> `@elena`)** | `v3/hub` | **`1655782`** | **Tx `g9dhRhlqY8OHnY/cuq1vrnOf+aKL9Q7DTHAJuoPk6gM=`**: live `EditionTransferred` event |
+- **Permanent Markdown Publishing (`r/byline/v4/hub`):** Long-form essays, co-author revenue splits (up to 50%), hash-chained SHA-256 revisions (`UpdatePost`), direct GNOT tips, Supporter Walls, and edition-gated Collector Notes.
+- **GRC721 SVG Editions & Storage Reclamation:** Deterministic Swiss editorial SVG cards encoded as strict `data:application/json;base64` `TokenURIOf` payloads, full `TransferFrom` ownership transfers, and `BurnEdition` storage reclamation.
+- **2-Hop Citation Royalty Graph (`/graph` & `hub:graph`):** Cited upstream essays automatically receive royalties (75% Hop-1, 25% Hop-2) across primary collects, secondary market sales, and bounty awards.
+- **Secondary Edition Market (`r/byline/v4/market`):** Atomic 1-click `Approve` + `ListEdition`, `CancelListing`, and `BuyEdition` with enforced 90% seller / 10% perpetual creator and citation DAG royalties.
+- **Editorial Collectives & Perks (`r/byline/v4/press`, `r/byline/v4/perks`):** Multi-author publications, bundled magazine issues with atomic splits, and cross-realm collector-gated rewards.
+- **Escrowed Research Bounties (`r/byline/v4/bounties`):** On-chain GNOT research commissions (`CreateBounty`, `SubmitArticle`, `AwardBounty`) with anti-rugpull cancellation guards.
 
 ---
 
-## How to Use Byline
-
-### Prerequisites
-- Install [Adena Wallet](https://adena.app) and switch to the **Onyx (`onyx-1`)** testnet with test GNOT from `https://faucet.gno.land`.
-- All reading, searching, and provenance verification work immediately with **no wallet required**.
-
-### 1. Reader & Collector Flow
-1. **Browse & Search:** Open **Explore** to read live on-chain essays in Light or Archival Dark mode, filter by topic or `@creator`, and navigate long essays using the top Reading Progress Bar and automatic Table of Contents.
-2. **Verify Provenance:** Scroll to the **Verified On-Chain** footer of any article to inspect its revision number, block height, Content SHA-256 hash, Revision Chain hash, and direct `gnoweb` verification link.
-3. **Collect, Bookmark & Tip:**
-   - Click **Save** to add essays to your personal **Reading List** inside **Collection**.
-   - Click **Collect** to inspect the deterministic GRC721 SVG Edition card and mint it directly to your wallet (with live 3-step transaction progress).
-   - Click **Share (5%)** to copy your personal `?ref=g1...` link and earn 5% on paid collects.
-   - Click **Tip** on any article or Creator Hub (`/@handle`) to send direct GNOT tips to the writer's Supporter Wall.
-4. **Collector Notes & Transfers:** Holding an edition unlocks **Collector Notes** below the essay and lets you transfer the GRC721 token to any Gno address from **Collection**.
-
-### 2. Writer Flow
-1. **Claim Your Creator Hub:** Sign in with Adena, open **Profile** from the wallet menu, register your `@handle`, display name, bio, and structured social links (`RegisterProfile` / `UpdateProfile`).
-2. **Write & Auto-Save:** Open **Write** (`/studio`) for a distraction-free Markdown editor with live word count, estimated reading time, per-wallet multi-draft auto-save (`Drafts`), and one-click `Import .md` / `Export .md`.
-3. **Publish with Splits & Citations:** Toggle **Preview**, then click **Publish** to set edition price, max supply, optional Co-Author split %, and **Cite Upstream Essays** (`PublishPostWithCitations`).
-4. **Manage & Revise:** Open **My Articles** (`/stories`) to track collects and GNOT earned, or click **Edit** on any essay to push a verifiable hash-chained SHA-256 revision (`UpdatePost`).
-
-### 3. Curator Flow (Issues & Collector Perks)
-1. Open **Issues** (`/press`) to click **+ New Publication** (`CreatePublication`) with a custom curator revenue share.
-2. Click **+ Publish Issue** (`PublishIssue`) to bundle multiple live essays into a collectible magazine issue with automatic atomic payouts to every featured writer and curator.
-3. Click **+ Create Perk** (`CreatePerk`) to attach exclusive rewards verified cross-realm via `hub.HasCollected` and `hub.IsSupporter`.
-
----
-
-## Architecture
+## Protocol Architecture
 
 ```text
-Pure Reusable Gno Packages (gno.land/p/.../byline/v3/*)
-  ├── splits   (Zero-dust atomic basis-points payout engine)
+Pure Reusable Gno Packages (p/byline/v4/*)
+  ├── avl      (Self-balancing O(log N) AVL tree with prefix scans & deletion)
+  ├── splits   (Zero-dust integer basis-points engine: primary, 2-hop, 90/10 market, issues)
   ├── mdproof  (Domain-separated SHA-256, revision hash-chain, [[cite:N]] parser, URL sanitizer)
-  └── svgcard  (Swiss print SVG cards, GRC721 data URI, SVG citation royalty graph)
+  └── svgcard  (Swiss print SVG cards, SVG protocol graph, GRC721 base64 JSON TokenURI)
           │
           ▼
-Composable Gno Realms (gno.land/r/.../byline/v3/*)
-  ├── hub      (Creator Hub + GRC721 Editions + Citation Royalties + Collector Notes)
+Composable Gno Realms (r/byline/v4/*)
+  ├── hub      (Creator Hubs, Markdown Publishing, GRC721 Editions, Citation DAG, Collector Notes)
   ├── perks    (Cross-realm collector & supporter gates)
-  └── press    (Cross-realm Editorial Collectives & multi-author curated Issues)
+  ├── press    (Cross-realm Editorial Collectives & multi-author curated Issues)
+  ├── market   (Non-custodial Secondary GRC721 Market with 10% perpetual 2-hop royalties)
+  └── bounties (Escrowed Research Bounties with atomic 2-hop Citation Royalty payouts)
           │
           ▼
 Client & Ecosystem Surfaces
-  ├── web/           (React 19 + Vite + Tailwind CSS + Framer Motion + Adena Wallet dApp)
-  ├── packages/sdk/  (@byline/sdk zero-dependency typed Gno RPC client)
-  ├── packages/cli/  (@byline/cli publish Markdown + verify SHA-256 provenance)
-  └── packages/mcp/  (@byline/mcp 7-tool Model Context Protocol server for AI agents)
+  ├── web/           (React 19 + Vite + Tailwind CSS + Framer Motion + Adena Wallet PWA)
+  ├── packages/sdk/  (@byline/sdk zero-dependency typed ABCI qeval client)
+  ├── packages/cli/  (@byline/cli inspect stats, posts, and verify SHA-256 provenance)
+  └── packages/mcp/  (@byline/mcp 9-tool Model Context Protocol server for AI agents)
 ```
 
 ---
 
-## Running Locally & Verification Tests
+## Quickstart & Verification
 
-### Run Web App Locally
+### 1. Run Web App Locally
 ```bash
 cd web
 npm install
 npm run dev
 ```
 
-### Automated Test Suites (100% Passing)
-- **Gno Smart Contracts (`52/52` pure v3 tests PASS, including 1,000-case property-based zero-dust fuzz suite):**
-  ```bash
-  cd gno
-  gno test -v ./...
-  ```
-- **Web Unit Tests + Live `onyx-1` ABCI RPC Check (`5/5` PASS):**
-  ```bash
-  cd web
-  npm run test:unit
-  ```
-- **Full 2-Wallet Multi-POV & Multi-Viewport Playwright E2E Suite + Live Blockchain Sync Proof (`22/22` PASS):**
-  *(Requires local dev server running on `http://127.0.0.1:5173`)*
-  ```bash
-  cd web
-  npm run test:e2e
-  ```
-- **TypeScript/JS SDK & MCP Server (`6/6` live `onyx-1` tests PASS):**
-  ```bash
-  node --test packages/sdk/sdk.test.mjs
-  node --test packages/mcp/mcp.test.mjs
-  ```
-- **CLI Quick Check:**
-  ```bash
-  node packages/cli/bin/byline.mjs stats
-  node packages/cli/bin/byline.mjs posts
-  node packages/cli/bin/byline.mjs verify 1
-  ```
+Configure target network and realm paths via environment variables (`web/.env.example`):
+- `VITE_GNO_RPC`: Tendermint2 RPC endpoint
+- `VITE_GNO_CHAIN_ID`: Target Gno chain ID
+- `VITE_GNOWEB_BASE`: gnoweb explorer base URL
+- `VITE_BYLINE_HUB_PATH`, `VITE_BYLINE_PRESS_PATH`, `VITE_BYLINE_PERKS_PATH`, `VITE_BYLINE_MARKET_PATH`, `VITE_BYLINE_BOUNTIES_PATH`: Deployed realm paths
 
-See [SECURITY.md](./SECURITY.md) for the full threat model and fund-safety invariants.
+### 2. Smart Contract Tests
+```bash
+cd gno
+gno test -v ./p/byline/v4/... ./r/byline/v4/...
+```
+
+### 3. SDK, CLI & MCP Server
+```bash
+node packages/cli/bin/byline.mjs stats
+node packages/cli/bin/byline.mjs posts
+node packages/cli/bin/byline.mjs verify 1
+
+node --test packages/sdk/sdk.test.mjs
+node --test packages/mcp/mcp.test.mjs
+```
+
+### 4. Web Unit & E2E Tests
+```bash
+cd web
+npm run test:unit
+npm run build
+```
 
 ---
 
-## Open-Source Credits & License
+## Documentation & Specifications
 
-Built with open-source libraries including React, Vite, Tailwind CSS, Framer Motion, Lucide React, `@uiw/react-md-editor`, and `@gnolang/gno-js-client`.
+- **Interactive Documentation:** [https://byline-ochre.vercel.app/docs](https://byline-ochre.vercel.app/docs)
+- **Technical Specification:** [docs/SPEC.md](./docs/SPEC.md)
+- **Architecture Decision Records:** [docs/ADR.md](./docs/ADR.md)
+- **Security Architecture & Threat Model:** [SECURITY.md](./SECURITY.md)
+
+---
+
+## License
 
 Released under the [MIT License](./LICENSE).

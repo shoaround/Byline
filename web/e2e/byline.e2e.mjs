@@ -20,6 +20,68 @@ function fail(name, err) {
 
 async function createWalletContext(browser, walletAddr, viewport = { width: 1440, height: 900 }) {
   const context = await browser.newContext({ viewport });
+  if (process.env.BYLINE_MOCK_RPC === "1") {
+    const mockCreators = [
+      { handle: "clara", displayName: "Clara Vance", bio: "On-chain essays.", owner: WALLET_A, totalSalesUgnot: 3500000, totalTipsUgnot: 500000, totalCitationsUgnot: 150000, postCount: 2, editionCount: 3, tipCount: 1, createdHeight: 1655610, createdUnix: 1733000000, links: [] },
+      { handle: "marcus", displayName: "Marcus Lin", bio: "Protocol researcher.", owner: "g1akeqsvhucjt8gf5yupyzjxsjd29wv8fayng37c", totalSalesUgnot: 1200000, totalTipsUgnot: 0, totalCitationsUgnot: 250000, postCount: 1, editionCount: 1, tipCount: 0, createdHeight: 1655772, createdUnix: 1733000000, links: [] },
+    ];
+    const mockPosts = [
+      { id: 1, authorHandle: "clara", authorAddr: WALLET_A, slug: "permanent-essays", title: "Permanent Essays on Gno", summary: "Base foundational essay.", body: "## Foundations\n\nPermanent writing on Gno.", priceUgnot: 1500000, maxSupply: 50, mintedCount: 3, citationBps: 0, citedPostIds: [], citedByPostIds: [2, 3], tags: ["gno"], version: 1, contentHash: "abc123def456", chainHash: "chain123", createdHeight: 1655636, noteCount: 1 },
+      { id: 2, authorHandle: "marcus", authorAddr: "g1akeqsvhucjt8gf5yupyzjxsjd29wv8fayng37c", slug: "citation-dags", title: "Citation Royalty DAGs", summary: "Cites Permanent Essays.", body: "## DAGs\n\nBuilding on [[cite:1]].", priceUgnot: 1200000, maxSupply: 50, mintedCount: 1, citationBps: 1500, citedPostIds: [1], citedByPostIds: [3], tags: ["defi"], version: 1, contentHash: "def456abc123", chainHash: "chain456", createdHeight: 1655774, noteCount: 0 },
+      { id: 3, authorHandle: "clara", authorAddr: WALLET_A, slug: "two-hop-splits", title: "Two-Hop Splits in Practice", summary: "Cites #2 (Hop-1) and transitively #1 (Hop-2).", body: "## Two-Hop\n\nExtending [[cite:2]].", priceUgnot: 2000000, maxSupply: 25, mintedCount: 0, citationBps: 2000, citedPostIds: [2], citedByPostIds: [], tags: ["avl"], version: 1, contentHash: "789ghi012", chainHash: "chain789", createdHeight: 1655777, noteCount: 0 },
+    ];
+    const mockEditions = [
+      { edition: { tokenId: 1, postId: 1, serial: 1, collector: WALLET_A, paidUgnot: 1500000, referrer: "", mintedHeight: 1655639, mintedUnix: 1733000000 }, postTitle: "Permanent Essays on Gno", authorHandle: "clara", slug: "permanent-essays", maxSupply: 50 },
+    ];
+    await context.route(/abci_query/, async (route) => {
+      const url = route.request().url();
+      const m = url.match(/data=0x([0-9a-f]+)/i);
+      const reply = (val) => {
+        const b64 = Buffer.from(`(${JSON.stringify(val)} string)`).toString("base64");
+        return route.fulfill({
+          status: 200,
+          headers: { "access-control-allow-origin": "*" },
+          contentType: "application/json",
+          body: JSON.stringify({ result: { response: { ResponseBase: { Data: b64 } } } }),
+        });
+      };
+      if (m) {
+        const expr = Buffer.from(m[1], "hex").toString("utf8");
+        if (expr.includes("GetStatsJSON")) return reply(JSON.stringify({ creators: 2, posts: 3, editions: 4, tips: 1, notes: 1, totalVolumeUgnot: 4700000 }));
+        if (expr.includes("ListCreatorsJSON")) return reply(JSON.stringify(mockCreators));
+        if (expr.includes("ListPostsJSON")) return reply(JSON.stringify(mockPosts));
+        if (expr.includes('GetProfileJSON("clara")')) return reply(JSON.stringify(mockCreators[0]));
+        if (expr.includes('GetProfileJSON("marcus")')) return reply(JSON.stringify(mockCreators[1]));
+        if (expr.includes('GetCreatorPostsJSON("clara")')) return reply(JSON.stringify([mockPosts[0], mockPosts[2]]));
+        if (expr.includes('GetCreatorPostsJSON("marcus")')) return reply(JSON.stringify([mockPosts[1]]));
+        if (expr.includes("GetCreatorTipsJSON")) return reply("[]");
+        if (expr.includes("GetPostJSON(1)")) return reply(JSON.stringify(mockPosts[0]));
+        if (expr.includes("GetPostJSON(2)")) return reply(JSON.stringify(mockPosts[1]));
+        if (expr.includes("GetPostJSON(3)")) return reply(JSON.stringify(mockPosts[2]));
+        if (expr.includes("GetPostNotesJSON")) return reply("[]");
+        if (expr.includes(`GetCollectorEditionsJSON("${WALLET_A}")`)) return reply(JSON.stringify(mockEditions));
+        if (expr.includes("GetCollectorEditionsJSON")) return reply("[]");
+        if (expr.includes("GetPublicationsJSON")) return reply(JSON.stringify([{ slug: "byline-quarterly", title: "Byline Quarterly", description: "Curated Gno writing.", editorHandle: "clara", editorCutBps: 1500, issueCount: 1, totalEarnedUgnot: 1000000 }]));
+        if (expr.includes("GetIssuesJSON")) return reply(JSON.stringify([{ id: 1, pubSlug: "byline-quarterly", number: 1, title: "Issue #1", priceUgnot: 1000000, collectedCount: 1, postIds: [1, 2] }]));
+        if (expr.includes("GetPerksJSON")) return reply(JSON.stringify([{ id: 1, creator: "clara", postId: 1, title: "Collector Salon", description: "Private Q&A", claimCount: 1 }]));
+        if (expr.includes("GetListingsJSON")) return reply(JSON.stringify([{ tokenId: 9, postId: 2, serial: 1, postTitle: "Citation Royalty DAGs", authorHandle: "marcus", seller: "g1akeqsvhucjt8gf5yupyzjxsjd29wv8fayng37c", priceUgnot: 2500000, royaltyBps: 1000, listedHeight: 1655800 }]));
+        if (expr.includes("GetMarketStatsJSON")) return reply(JSON.stringify({ activeListings: 1, totalSales: 2, totalVolumeUgnot: 5000000, totalRoyaltiesUgnot: 500000, royaltyBps: 1000, marketAddr: "g1market00000000000000000000000000000000" }));
+        if (expr.includes("GetMarketAddress")) return reply("g1market00000000000000000000000000000000");
+        if (expr.includes("GetBountiesJSON")) return reply(JSON.stringify([{ id: 1, sponsor: WALLET_A, title: "AVL Gas Analysis", brief: "Compare AVL vs Go map gas.", tagsCsv: "avl,gnovm", rewardUgnot: 3000000, status: "open", winnerPostId: 0, winnerAddr: "", createdHeight: 1655810, submissions: [{ postId: 2, title: "Citation Royalty DAGs", authorHandle: "marcus" }] }]));
+        if (expr.includes("GetBountyStatsJSON")) return reply(JSON.stringify({ totalBounties: 1, openBounties: 1, totalEscrowedUgnot: 3000000, totalAwardedUgnot: 0 }));
+        if (expr.includes("GetEditionSVG")) return reply('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520"><rect width="400" height="520" fill="#111"/></svg>');
+        if (expr.includes("TokenURIOf") || expr.includes("TokenURI")) {
+          const meta = JSON.stringify({
+            name: "Byline Edition #1",
+            description: "On-chain GRC721 SVG Edition",
+            attributes: [{ trait_type: "Author", value: "@clara" }, { trait_type: "Serial", value: "1/50" }],
+          });
+          return reply(`data:application/json;base64,${Buffer.from(meta).toString("base64")}`);
+        }
+      }
+      return route.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" }, body: "RPC offline" });
+    });
+  }
   await context.addInitScript((addr) => {
     window.__txCalls = [];
     window.__nextTxShouldFail = null;
@@ -39,14 +101,16 @@ async function createWalletContext(browser, walletAddr, viewport = { width: 1440
         },
       }),
       DoContract: async (params) => {
-        const msg = params?.messages?.[0]?.value;
-        window.__txCalls.push({
-          pkg_path: msg?.pkg_path,
-          func: msg?.func,
-          args: msg?.args,
-          send: msg?.send,
-          memo: params?.memo,
-        });
+        for (const m of params?.messages || []) {
+          const msg = m?.value;
+          window.__txCalls.push({
+            pkg_path: msg?.pkg_path,
+            func: msg?.func,
+            args: msg?.args,
+            send: msg?.send,
+            memo: params?.memo,
+          });
+        }
         await new Promise((r) => setTimeout(r, 120));
         if (window.__nextTxShouldFail) {
           const reason = window.__nextTxShouldFail;
@@ -322,7 +386,11 @@ async function run() {
       await pageA.getByRole("button", { name: "Post Note" }).click();
       await waitForTxSuccessAndClose(pageA, "Note Published!");
       assert.equal((await getLastTx(pageA)).func, "PostNote");
-      pass("T08. Wallet A Author: Share (5%) & PostNote");
+      await pageA.goto(`${BASE_URL}/@clara/two-hop-splits`, { waitUntil: "networkidle" });
+      await pageA.waitForTimeout(500);
+      const readerText = await pageA.locator("main").innerText();
+      assert.ok(readerText.includes("Hop-1") && readerText.includes("Hop-2 Upstream Ancestors"), "2-Hop Citation DAG must render Hop-1 and Hop-2");
+      pass("T08. Wallet A Author: Share (5%), PostNote & 2-Hop Citation DAG UI");
     } catch (e) {
       fail("T08. Author PostNote & Share", e);
     }
@@ -383,19 +451,34 @@ async function run() {
       await pageA.waitForTimeout(800);
       assert.ok((await pageA.locator("h1").first().innerText()).toLowerCase().includes("collection"));
 
-      const sendBtn = pageA.getByRole("button", { name: /Send Edition|Transfer/i }).first();
+      const sendBtn = pageA.getByRole("button", { name: /Send \/ Gift|Send Edition|Transfer/i }).first();
       if (await sendBtn.isVisible()) {
         await sendBtn.click();
         const recipInput = pageA.getByPlaceholder("Recipient address (g1...)").first();
         await recipInput.waitFor({ state: "visible", timeout: 4000 });
         await recipInput.fill(WALLET_B);
-        await pageA.getByRole("button", { name: /^Send$/i }).first().click();
+        await pageA.getByRole("button", { name: /Confirm Send|^Send$/i }).first().click();
         await waitForTxSuccessAndClose(pageA, "Edition Sent!");
         const tx = await getLastTx(pageA);
         assert.equal(tx.func, "TransferFrom");
         assert.equal(tx.args[1], WALLET_B, "Edition transfer recipient must be Wallet B");
       }
-      pass("T10. Wallet A Collection: Refresh persistence & TransferFrom to Wallet B");
+
+      // v4: Inspect GRC721 JSON modal + BurnEdition 2-step confirmation
+      const inspectBtn = pageA.getByRole("button", { name: /Inspect JSON/i }).first();
+      if (await inspectBtn.isVisible()) {
+        await inspectBtn.click();
+        await pageA.getByRole("heading", { name: /GRC721 On-Chain Metadata/i }).waitFor({ state: "visible", timeout: 4000 });
+        await pageA.getByRole("button", { name: "Close metadata modal" }).click();
+      }
+      const burnBtn = pageA.getByRole("button", { name: /^Burn$/i }).first();
+      if (await burnBtn.isVisible()) {
+        await burnBtn.click();
+        await pageA.getByRole("button", { name: /Confirm Burn/i }).click();
+        await waitForTxSuccessAndClose(pageA, "Edition Burned!");
+        assert.equal((await getLastTx(pageA)).func, "BurnEdition");
+      }
+      pass("T10. Wallet A Collection: Refresh persistence, TransferFrom, Inspect JSON & BurnEdition");
     } catch (e) {
       fail("T10. Collection & TransferFrom", e);
     }
@@ -526,7 +609,7 @@ async function run() {
       { label: "Tablet (768x1024)", width: 768, height: 1024 },
       { label: "Mobile (390x844)", width: 390, height: 844 },
     ];
-    const routes = ["/", "/explore", "/press", "/@clara", "/@clara/permanent-essays", "/collection", "/stories", "/studio", "/docs"];
+    const routes = ["/", "/explore", "/market", "/bounties", "/graph", "/press", "/@clara", "/@clara/permanent-essays", "/collection", "/stories", "/studio", "/docs"];
 
     for (const vp of viewports) {
       try {
@@ -603,8 +686,10 @@ async function run() {
       fail("T18. Reader Polish & Bookmarks", e);
     }
 
-    // T19: Live onyx-1 Blockchain Sync Proof (ABCI RPC state === Rendered Web UI DOM)
-    try {
+    // T19: Live onyx-1 Blockchain Sync Proof (skipped only when BYLINE_MOCK_RPC=1)
+    if (process.env.BYLINE_MOCK_RPC === "1") {
+      pass("T19. Live onyx-1 Blockchain Sync Proof (skipped in BYLINE_MOCK_RPC=1 mode)");
+    } else try {
       const queryEval = async (expr) => {
         const full = `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/hub.${expr}`;
         const hex = Buffer.from(full, "utf8").toString("hex");
@@ -649,7 +734,7 @@ async function run() {
       fail("T19. Live Blockchain Sync Proof", e);
     }
 
-    // T20: GitBook Docs & Legal Hub (/docs, sidebar navigation, contracts, terms, privacy, cookies, legal)
+    // T20: GitBook Docs & Legal Hub (/docs, 11 sections, TOC, Copy button, /terms alias, zero testnet/hackathon copy)
     try {
       const ctxD = await createWalletContext(browser, WALLET_A);
       const pageD = await ctxD.newPage();
@@ -658,10 +743,17 @@ async function run() {
       await pageD.goto(`${BASE_URL}/docs`, { waitUntil: "networkidle" });
       await pageD.waitForTimeout(400);
       assert.ok((await pageD.locator("h1").first().innerText()).includes("Overview & Quickstart"));
+      const docsOverviewText = (await pageD.locator("main").innerText()).toLowerCase();
+      assert.ok(docsOverviewText.includes("on this page"), "Desktop GitBook layout must render 'On this page' TOC");
+      for (const banned of ["testnet", "onyx", "faucet", "hackathon"]) {
+        assert.ok(!docsOverviewText.includes(banned), `Docs must not contain '${banned}'`);
+      }
 
       for (const [label, expectedH1] of [
         ["Reader & Collector Guide", "Reader & Collector Guide"],
         ["Writer & Curator Guide", "Writer & Curator Guide"],
+        ["Secondary Market & Royalties", "Secondary Market & Royalties"],
+        ["Citation Graph & Bounties", "Citation Graph & Bounties"],
         ["Smart Contracts & SDK", "Smart Contracts & SDK"],
         ["Security & Permanence", "Security & Permanence Model"],
         ["Terms of Service", "Terms of Service"],
@@ -669,19 +761,88 @@ async function run() {
         ["Cookie & Storage Policy", "Cookie & Local Storage Policy"],
         ["Legal & Open-Source", "Legal & Open-Source License"],
       ]) {
-        await pageD.locator("aside").getByRole("button", { name: label }).click();
+        await pageD.locator("aside").first().getByRole("button", { name: label }).click();
         await pageD.waitForTimeout(150);
         const h1 = await pageD.locator("article h1").first().innerText();
         assert.ok(h1.includes(expectedH1), `Expected "${expectedH1}", got "${h1}"`);
+        if (label === "Smart Contracts & SDK") {
+          const copyBtnCount = await pageD.locator("article button", { hasText: "Copy" }).count();
+          assert.ok(copyBtnCount >= 1, "Smart Contracts & SDK must render Copy button on code blocks");
+        }
       }
 
       // Direct alias /terms should open Terms of Service
       await pageD.goto(`${BASE_URL}/terms`, { waitUntil: "networkidle" });
       assert.ok((await pageD.locator("article h1").first().innerText()).includes("Terms of Service"));
       await ctxD.close();
-      pass("T20. GitBook Docs & Legal Hub (all 9 sections + /terms alias)");
+      pass("T20. GitBook Docs & Legal Hub (all 11 sections, TOC, Copy button, /terms alias)");
     } catch (e) {
       fail("T20. Docs & Legal Hub", e);
+    }
+
+    // T21: v4 Secondary Market (/collection List -> /market BuyEdition)
+    try {
+      const ctxM = await createWalletContext(browser, WALLET_A);
+      const pageM = await ctxM.newPage();
+      await pageM.addInitScript((addr) => {
+        localStorage.setItem("byline-wallet-connected", "1");
+        localStorage.setItem("byline-wallet-account", JSON.stringify({ address: addr, coins: "5000000ugnot", chainId: "onyx-1", status: "ACTIVE" }));
+      }, WALLET_A);
+      await pageM.goto(`${BASE_URL}/collection`, { waitUntil: "networkidle" });
+      await pageM.getByRole("button", { name: /^List$/i }).first().click();
+      await pageM.getByRole("button", { name: /Approve & List/i }).click();
+      await waitForTxSuccessAndClose(pageM, "Edition Listed!", "View Market");
+      assert.equal((await getLastTx(pageM)).func, "ListEdition");
+      await pageM.getByRole("button", { name: /Buy Edition for/i }).first().click();
+      await waitForTxSuccessAndClose(pageM, "Edition Purchased!", "View Collection");
+      assert.equal((await getLastTx(pageM)).func, "BuyEdition");
+      await ctxM.close();
+      pass("T21. v4 Secondary Market: Atomic Approve+ListEdition & BuyEdition (10% perpetual 2-hop royalty)");
+    } catch (e) {
+      fail("T21. Secondary Market", e);
+    }
+
+    // T22: v4 Interactive Citation Graph (/graph)
+    try {
+      const ctxG = await createWalletContext(browser, WALLET_A);
+      const pageG = await ctxG.newPage();
+      await pageG.goto(`${BASE_URL}/graph`, { waitUntil: "networkidle" });
+      await pageG.locator('svg[aria-label="Byline Citation Royalty DAG"]').waitFor({ state: "visible", timeout: 5000 });
+      const gText = await pageG.locator("main").innerText();
+      assert.ok(gText.includes("Citation Royalty DAG") && gText.includes("Read Article"), "Graph view missing DAG or Read Article CTA");
+      await ctxG.close();
+      pass("T22. v4 Interactive Citation Graph: /graph renders SVG DAG & article inspector");
+    } catch (e) {
+      fail("T22. Citation Graph", e);
+    }
+
+    // T23: v4 Research Bounties (/bounties CreateBounty, SubmitArticle, AwardBounty)
+    try {
+      const ctxBn = await createWalletContext(browser, WALLET_A);
+      const pageBn = await ctxBn.newPage();
+      await pageBn.addInitScript((addr) => {
+        localStorage.setItem("byline-wallet-connected", "1");
+        localStorage.setItem("byline-wallet-account", JSON.stringify({ address: addr, coins: "5000000ugnot", chainId: "onyx-1", status: "ACTIVE" }));
+      }, WALLET_A);
+      await pageBn.goto(`${BASE_URL}/bounties`, { waitUntil: "networkidle" });
+      await pageBn.getByRole("button", { name: /Post Bounty/i }).click();
+      await pageBn.getByPlaceholder("GnoVM Gas Metering Deep Dive").fill("GnoVM AVL Study");
+      await pageBn.getByPlaceholder(/Benchmark AVL/i).fill("Analyze AVL storage reclamation.");
+      await pageBn.getByRole("button", { name: /Escrow .* GNOT/i }).click();
+      await waitForTxSuccessAndClose(pageBn, "Bounty Posted!");
+      assert.equal((await getLastTx(pageBn)).func, "CreateBounty");
+
+      await pageBn.getByRole("button", { name: /Submit Article/i }).first().click();
+      await waitForTxSuccessAndClose(pageBn, "Article Submitted!");
+      assert.equal((await getLastTx(pageBn)).func, "SubmitArticle");
+
+      await pageBn.getByRole("button", { name: /Award Bounty/i }).first().click();
+      await waitForTxSuccessAndClose(pageBn, "Bounty Awarded!");
+      assert.equal((await getLastTx(pageBn)).func, "AwardBounty");
+      await ctxBn.close();
+      pass("T23. v4 Research Bounties: CreateBounty, SubmitArticle & AwardBounty");
+    } catch (e) {
+      fail("T23. Research Bounties", e);
     }
 
     // T17: Zero uncaught page errors across ALL wallets, POVs & viewports

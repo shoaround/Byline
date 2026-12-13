@@ -132,3 +132,51 @@ export interface CollectorPerk {
   description: string;
   claimCount: number;
 }
+
+export interface MarketListing {
+  tokenId: number;
+  postId: number;
+  serial: number;
+  postTitle: string;
+  authorHandle: string;
+  seller: string;
+  priceUgnot: number;
+  royaltyBps: number;
+  listedHeight: number;
+}
+
+export interface MarketStats {
+  activeListings: number;
+  totalSales: number;
+  totalVolumeUgnot: number;
+  totalRoyaltiesUgnot: number;
+  royaltyBps: number;
+  marketAddr: string;
+}
+
+export interface BountySubmission {
+  postId: number;
+  title: string;
+  authorHandle: string;
+}
+
+export interface BountyItem {
+  id: number;
+  sponsor: string;
+  title: string;
+  brief: string;
+  tagsCsv: string;
+  rewardUgnot: number;
+  status: "open" | "awarded" | "cancelled";
+  winnerPostId: number;
+  winnerAddr: string;
+  createdHeight: number;
+  submissions: BountySubmission[];
+}
+
+export interface BountyStats {
+  totalBounties: number;
+  openBounties: number;
+  totalEscrowedUgnot: number;
+  totalAwardedUgnot: number;
+}

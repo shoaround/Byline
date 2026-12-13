@@ -80,12 +80,29 @@ export const ArticleReaderView: React.FC<ArticleReaderViewProps> = ({
   const citedPosts = (post.citedPostIds || [])
     .map((id) => postMap.get(id))
     .filter((p): p is ArticlePost => Boolean(p));
+  const hop1Set = new Set(citedPosts.map((p) => p.id));
+  const hop2Seen = new Set<number>();
+  const hop2CitedPosts: ArticlePost[] = [];
+  for (const hp of citedPosts) {
+    for (const ancId of hp.citedPostIds || []) {
+      if (ancId !== post.id && !hop1Set.has(ancId) && !hop2Seen.has(ancId)) {
+        hop2Seen.add(ancId);
+        const anc = postMap.get(ancId);
+        if (anc) hop2CitedPosts.push(anc);
+      }
+    }
+  }
   const citedByPosts = (post.citedByPostIds || [])
     .map((id) => postMap.get(id))
     .filter((p): p is ArticlePost => Boolean(p));
+  const hop1PoolRatio = hop2CitedPosts.length > 0 ? 0.75 : 1;
   const perCitationPct =
     citedPosts.length > 0 && post.citationBps
-      ? (post.citationBps / 100 / citedPosts.length).toFixed(1).replace(/\.0$/, "")
+      ? ((post.citationBps / 100) * hop1PoolRatio / citedPosts.length).toFixed(2).replace(/\.?0+$/, "")
+      : null;
+  const perHop2Pct =
+    hop2CitedPosts.length > 0 && post.citationBps
+      ? ((post.citationBps / 100) * 0.25 / hop2CitedPosts.length).toFixed(2).replace(/\.?0+$/, "")
       : null;
 
   const submitNote = async (e: React.FormEvent) => {
@@ -266,7 +283,7 @@ export const ArticleReaderView: React.FC<ArticleReaderViewProps> = ({
                             {cp.title}
                           </div>
                           <div className="font-mono text-xs text-[var(--muted)]">
-                            @{cp.authorHandle}
+                            Hop-1 · @{cp.authorHandle}
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -280,6 +297,41 @@ export const ArticleReaderView: React.FC<ArticleReaderViewProps> = ({
                       </button>
                     ))}
                   </div>
+                  {hop2CitedPosts.length > 0 && (
+                    <div className="mt-3">
+                      <div className="mb-1.5 flex items-center justify-between font-mono text-[11px] text-[var(--muted)]">
+                        <span>Hop-2 Upstream Ancestors</span>
+                        <span>25% of citation pool</span>
+                      </div>
+                      <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface)]/70">
+                        {hop2CitedPosts.map((hp) => (
+                          <button
+                            key={hp.id}
+                            type="button"
+                            onClick={() => onOpenPost(hp.id)}
+                            className="group flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-medium text-[var(--fg)] group-hover:text-[var(--accent)]">
+                                {hp.title}
+                              </div>
+                              <div className="font-mono text-[11px] text-[var(--muted)]">
+                                Hop-2 · @{hp.authorHandle}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              {perHop2Pct && (
+                                <span className="font-mono text-xs font-semibold text-[var(--accent)]">
+                                  {perHop2Pct}%
+                                </span>
+                              )}
+                              <ArrowUpRight className="h-3 w-3 text-[var(--muted)] group-hover:text-[var(--accent)]" />
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

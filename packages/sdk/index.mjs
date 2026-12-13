@@ -1,15 +1,19 @@
 /**
- * @byline/sdk — Zero-dependency client for Byline v3 on Gno.land (onyx-1).
- * Queries r/byline/v3/hub, r/byline/v3/perks, and r/byline/v3/press over Tendermint ABCI JSON-RPC.
+ * @byline/sdk - Zero-dependency client for Byline v4 on Gno.land.
+ * Queries r/byline/v4/hub, r/byline/v4/perks, and r/byline/v4/press over Tendermint ABCI JSON-RPC.
  */
 
+const NS = process.env.BYLINE_NAMESPACE || "g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38";
+
 export const DEFAULT_CONFIG = {
-  rpcUrl: "https://rpc.onyx.testnets.gno.land:443",
-  namespace: "g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38",
-  hubPath: "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/hub",
-  perksPath: "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/perks",
-  pressPath: "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/press",
-  gnowebUrl: "https://onyx.testnets.gno.land",
+  rpcUrl: process.env.BYLINE_RPC_URL || "https://rpc.onyx.testnets.gno.land:443",
+  namespace: NS,
+  hubPath: process.env.BYLINE_HUB_PATH || `gno.land/r/${NS}/byline/v4/hub`,
+  perksPath: process.env.BYLINE_PERKS_PATH || `gno.land/r/${NS}/byline/v4/perks`,
+  pressPath: process.env.BYLINE_PRESS_PATH || `gno.land/r/${NS}/byline/v4/press`,
+  marketPath: process.env.BYLINE_MARKET_PATH || `gno.land/r/${NS}/byline/v4/market`,
+  bountiesPath: process.env.BYLINE_BOUNTIES_PATH || `gno.land/r/${NS}/byline/v4/bounties`,
+  gnowebUrl: process.env.BYLINE_GNOWEB_URL || "https://onyx.testnets.gno.land",
 };
 
 function toHex(str) {
@@ -123,6 +127,26 @@ export class BylineClient {
 
   async renderHub(path = "") {
     return this.qrender(this.config.hubPath, path);
+  }
+
+  async getEditionMetadataURI(tokenId) {
+    return this.qeval(this.config.hubPath, `TokenURIOf(${JSON.stringify(String(tokenId))})`);
+  }
+
+  async listMarketListings() {
+    return JSON.parse(await this.qeval(this.config.marketPath, "GetListingsJSON()"));
+  }
+
+  async getMarketStats() {
+    return JSON.parse(await this.qeval(this.config.marketPath, "GetMarketStatsJSON()"));
+  }
+
+  async listBounties() {
+    return JSON.parse(await this.qeval(this.config.bountiesPath, "GetBountiesJSON()"));
+  }
+
+  async getBountyStats() {
+    return JSON.parse(await this.qeval(this.config.bountiesPath, "GetBountyStatsJSON()"));
   }
 }
 

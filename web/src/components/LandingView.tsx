@@ -4,7 +4,7 @@ import { ArticleCover } from "@/components/ArticleCover";
 import { CreatorAvatar } from "@/components/CreatorAvatar";
 import { EditionCardPreview } from "@/components/EditionCardPreview";
 import { GnotIcon } from "@/components/GnotIcon";
-import { formatGnot } from "@/lib/gno";
+import { formatGnot, GNOWEB_BASE_URL } from "@/lib/gno";
 import type { ArticlePost, CreatorProfile } from "@/types";
 
 interface LandingViewProps {
@@ -839,16 +839,6 @@ export const LandingView: React.FC<LandingViewProps> = ({
               </li>
               <li>
                 <a
-                  href="https://faucet.gno.land"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[var(--fg)] transition-colors"
-                >
-                  Testnet Faucet
-                </a>
-              </li>
-              <li>
-                <a
                   href="https://gno.land"
                   target="_blank"
                   rel="noreferrer"
@@ -859,12 +849,12 @@ export const LandingView: React.FC<LandingViewProps> = ({
               </li>
               <li>
                 <a
-                  href="https://onyx.testnets.gno.land"
+                  href={GNOWEB_BASE_URL}
                   target="_blank"
                   rel="noreferrer"
                   className="hover:text-[var(--fg)] transition-colors"
                 >
-                  Onyx Explorer
+                  Gno.land Explorer
                 </a>
               </li>
             </ul>

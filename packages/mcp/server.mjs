@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @byline/mcp — Zero-dependency Model Context Protocol (MCP) stdio server
- * exposing 7 live Gno.land (onyx-1) Byline v3 tools to AI agents.
+ * @byline/mcp: Zero-dependency Model Context Protocol (MCP) stdio server
+ * exposing 9 live Gno.land Byline v4 tools to AI agents.
  */
 import readline from "node:readline";
 import { pathToFileURL } from "node:url";
@@ -12,7 +12,7 @@ const client = new BylineClient();
 export const TOOLS = [
   {
     name: "byline_get_stats",
-    description: "Fetch live Byline v3 protocol metrics (creators, articles, GRC721 editions, tips, notes, volume) from Gno.land onyx-1.",
+    description: "Fetch live Byline v4 protocol metrics (creators, articles, GRC721 editions, tips, notes, volume) from Gno.land.",
     inputSchema: { type: "object", properties: {} },
   },
   {
@@ -52,12 +52,22 @@ export const TOOLS = [
   },
   {
     name: "byline_list_publications",
-    description: "List cross-realm Editorial Collectives and curated Issues from r/byline/v3/press.",
+    description: "List cross-realm Editorial Collectives and curated Issues from r/byline/v4/press.",
     inputSchema: { type: "object", properties: {} },
   },
   {
     name: "byline_list_perks",
-    description: "List cross-realm collector-gated perks from r/byline/v3/perks.",
+    description: "List cross-realm collector-gated perks from r/byline/v4/perks.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "byline_list_market",
+    description: "List active secondary market GRC721 edition listings and perpetual royalty stats from r/byline/v4/market.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "byline_list_bounties",
+    description: "List escrowed research bounties and submissions from r/byline/v4/bounties.",
     inputSchema: { type: "object", properties: {} },
   },
 ];
@@ -93,6 +103,20 @@ export async function handleToolCall(name, args = {}) {
     }
     case "byline_list_perks":
       return client.listPerks();
+    case "byline_list_market": {
+      const [stats, listings] = await Promise.all([
+        client.getMarketStats(),
+        client.listMarketListings(),
+      ]);
+      return { stats, listings };
+    }
+    case "byline_list_bounties": {
+      const [stats, bounties] = await Promise.all([
+        client.getBountyStats(),
+        client.listBounties(),
+      ]);
+      return { stats, bounties };
+    }
     default:
       throw new Error(`Unknown tool: ${name}`);
   }
@@ -107,7 +131,7 @@ export async function handleRpcMessage(msg) {
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "byline-mcp", version: "3.0.0" },
+        serverInfo: { name: "byline-mcp", version: "4.0.0" },
       },
     };
   }

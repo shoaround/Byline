@@ -31,8 +31,8 @@ export const WalletGate: React.FC<WalletGateProps> = ({
           Connect Wallet
         </button>
 
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-xs text-[var(--muted)]">
-          {!installed && (
+        {!installed && (
+          <div className="flex flex-wrap items-center justify-center pt-2 text-xs text-[var(--muted)]">
             <a
               href="https://adena.app"
               target="_blank"
@@ -41,16 +41,8 @@ export const WalletGate: React.FC<WalletGateProps> = ({
             >
               Get Adena
             </a>
-          )}
-          <a
-            href="https://faucet.gno.land"
-            target="_blank"
-            rel="noreferrer"
-            className="underline hover:text-[var(--fg)]"
-          >
-            Faucet
-          </a>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

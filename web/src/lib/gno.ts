@@ -15,9 +15,11 @@ export const GNO_RPC_URL =
   import.meta.env.VITE_GNO_RPC || "https://rpc.onyx.testnets.gno.land";
 export const BYLINE_REALM_PATH =
   import.meta.env.VITE_REALM_PATH ||
-  "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/hub";
+  "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/hub";
 export const BYLINE_PRESS_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/press");
 export const BYLINE_PERKS_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/perks");
+export const BYLINE_MARKET_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/market");
+export const BYLINE_BOUNTIES_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/bounties");
 export const GNOWEB_BASE_URL =
   import.meta.env.VITE_GNOWEB_URL || "https://onyx.testnets.gno.land";
 
@@ -160,6 +162,14 @@ export async function fetchEditionSVG(tokenId: number): Promise<string> {
   return queryRealmEval(`GetEditionSVG(${tokenId})`);
 }
 
+export async function fetchEditionMetadataURI(tokenId: number): Promise<string> {
+  try {
+    return await queryRealmEval(`TokenURIOf("${tokenId}")`);
+  } catch {
+    return queryRealmEval(`TokenURI(${tokenId})`);
+  }
+}
+
 export async function fetchCollectorEditions(addr: string): Promise<CollectorEditionItem[]> {
   const raw = await queryRealmEval(`GetCollectorEditionsJSON(${JSON.stringify(addr)})`);
   const parsed = JSON.parse(raw) as Array<Record<string, unknown>>;
@@ -205,4 +215,28 @@ export async function fetchPressIssues(): Promise<PressIssue[]> {
 export async function fetchCollectorPerks(): Promise<CollectorPerk[]> {
   const raw = await queryRealmEval("GetPerksJSON()", false, BYLINE_PERKS_PATH);
   return JSON.parse(raw) as CollectorPerk[];
+}
+
+export async function fetchMarketListings(): Promise<import("@/types").MarketListing[]> {
+  const raw = await queryRealmEval("GetListingsJSON()", false, BYLINE_MARKET_PATH);
+  return JSON.parse(raw) as import("@/types").MarketListing[];
+}
+
+export async function fetchMarketStats(): Promise<import("@/types").MarketStats> {
+  const raw = await queryRealmEval("GetMarketStatsJSON()", false, BYLINE_MARKET_PATH);
+  return JSON.parse(raw) as import("@/types").MarketStats;
+}
+
+export async function fetchMarketAddress(): Promise<string> {
+  return queryRealmEval("GetMarketAddress()", false, BYLINE_MARKET_PATH);
+}
+
+export async function fetchBounties(): Promise<import("@/types").BountyItem[]> {
+  const raw = await queryRealmEval("GetBountiesJSON()", false, BYLINE_BOUNTIES_PATH);
+  return JSON.parse(raw) as import("@/types").BountyItem[];
+}
+
+export async function fetchBountyStats(): Promise<import("@/types").BountyStats> {
+  const raw = await queryRealmEval("GetBountyStatsJSON()", false, BYLINE_BOUNTIES_PATH);
+  return JSON.parse(raw) as import("@/types").BountyStats;
 }

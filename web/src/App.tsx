@@ -3,11 +3,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, FileText, LogOut, Moon, PenLine, Search, Sun, User, Wallet } from "lucide-react";
 import { ArticleReaderView } from "@/components/ArticleReaderView";
 import { CollectModal } from "@/components/CollectModal";
+import { BountiesView } from "@/components/BountiesView";
+import { CitationGraphView } from "@/components/CitationGraphView";
 import { CollectionView } from "@/components/CollectionView";
 import { CreatorHubView } from "@/components/CreatorHubView";
 import { DocsView, type DocsSectionId } from "@/components/DocsView";
 import { ExploreView } from "@/components/ExploreView";
 import { LandingView } from "@/components/LandingView";
+import { MarketView } from "@/components/MarketView";
 import { MyArticlesView } from "@/components/MyArticlesView";
 import { PressView } from "@/components/PressView";
 import { SignInModal } from "@/components/SignInModal";
@@ -18,6 +21,7 @@ import { TipModal } from "@/components/TipModal";
 import { TxStatusModal, type TxModalState } from "@/components/TxStatusModal";
 import { WalletGate } from "@/components/WalletGate";
 import {
+  callBylineBatchContract,
   callBylineContract,
   connectAdena,
   disconnectAdenaSession,
@@ -36,14 +40,21 @@ import {
   type StoryDraft,
 } from "@/lib/drafts";
 import {
+  BYLINE_BOUNTIES_PATH,
+  BYLINE_MARKET_PATH,
   BYLINE_PERKS_PATH,
   BYLINE_PRESS_PATH,
   BYLINE_REALM_PATH,
   GNOWEB_BASE_URL,
+  fetchBounties,
+  fetchBountyStats,
   fetchCollectorEditions,
   fetchCollectorPerks,
   fetchCreatorDetail,
   fetchCreators,
+  fetchMarketAddress,
+  fetchMarketListings,
+  fetchMarketStats,
   fetchPostDetail,
   fetchPostNotes,
   fetchPosts,
@@ -55,10 +66,14 @@ import {
 } from "@/lib/gno";
 import type {
   ArticlePost,
+  BountyItem,
+  BountyStats,
   CollectorEditionItem,
   CollectorPerk,
   CreatorProfile,
   EditionReceipt,
+  MarketListing,
+  MarketStats,
   PostNote,
   PressIssue,
   PressPublication,
@@ -68,6 +83,9 @@ import type {
 type ViewState =
   | { kind: "landing" }
   | { kind: "explore" }
+  | { kind: "market" }
+  | { kind: "bounties" }
+  | { kind: "graph" }
   | { kind: "press" }
   | { kind: "collection" }
   | { kind: "stories" }
@@ -80,6 +98,8 @@ const DOCS_SECTIONS: DocsSectionId[] = [
   "quickstart",
   "reader",
   "writer",
+  "market",
+  "citations",
   "contracts",
   "security",
   "terms",
@@ -91,6 +111,9 @@ const DOCS_SECTIONS: DocsSectionId[] = [
 function parseViewFromPath(pathname: string): ViewState {
   const clean = pathname.replace(/\/+$/, "") || "/";
   if (clean === "/explore") return { kind: "explore" };
+  if (clean === "/market") return { kind: "market" };
+  if (clean === "/bounties") return { kind: "bounties" };
+  if (clean === "/graph") return { kind: "graph" };
   if (clean === "/press") return { kind: "press" };
   if (clean === "/collection") return { kind: "collection" };
   if (clean === "/stories") return { kind: "stories" };
@@ -124,6 +147,12 @@ function viewToPath(v: ViewState, allPosts: ArticlePost[] = []): string {
   switch (v.kind) {
     case "explore":
       return "/explore";
+    case "market":
+      return "/market";
+    case "bounties":
+      return "/bounties";
+    case "graph":
+      return "/graph";
     case "press":
       return "/press";
     case "collection":
@@ -209,6 +238,10 @@ export default function App() {
   const [publications, setPublications] = useState<PressPublication[]>(initialCache?.publications || []);
   const [issues, setIssues] = useState<PressIssue[]>(initialCache?.issues || []);
   const [perks, setPerks] = useState<CollectorPerk[]>(initialCache?.perks || []);
+  const [marketListings, setMarketListings] = useState<MarketListing[]>([]);
+  const [marketStats, setMarketStats] = useState<MarketStats | null>(null);
+  const [bounties, setBounties] = useState<BountyItem[]>([]);
+  const [bountyStats, setBountyStats] = useState<BountyStats | null>(null);
 
   const [account, setAccount] = useState<AdenaAccount | null>(() => getCachedAdenaAccount());
   const [studioMode, setStudioMode] = useState<"write" | "profile">("write");
@@ -277,18 +310,26 @@ export default function App() {
   const loadHub = async (forceRefresh = false) => {
     if (forceRefresh) invalidateGnoCache();
     try {
-      const [liveCreators, livePosts, livePubs, liveIssues, livePerks] = await Promise.all([
+      const [liveCreators, livePosts, livePubs, liveIssues, livePerks, liveListings, liveMStats, liveBounties, liveBStats] = await Promise.all([
         fetchCreators(0, 30),
         fetchPosts(0, 30),
         fetchPressPublications().catch(() => [] as PressPublication[]),
         fetchPressIssues().catch(() => [] as PressIssue[]),
         fetchCollectorPerks().catch(() => [] as CollectorPerk[]),
+        fetchMarketListings().catch(() => [] as MarketListing[]),
+        fetchMarketStats().catch(() => null),
+        fetchBounties().catch(() => [] as BountyItem[]),
+        fetchBountyStats().catch(() => null),
       ]);
       setCreators(liveCreators);
       setPosts(livePosts);
       setPublications(livePubs);
       setIssues(liveIssues);
       setPerks(livePerks);
+      setMarketListings(liveListings);
+      setMarketStats(liveMStats);
+      setBounties(liveBounties);
+      setBountyStats(liveBStats);
       setIsLiveChain(true);
       setHubLoading(false);
       try {
@@ -1062,6 +1103,32 @@ export default function App() {
     });
   };
 
+  const handleBurnEdition = async (tokenId: number) => {
+    if (!account) {
+      notify("err", "Connect wallet to burn an edition.");
+      return;
+    }
+    await runOnChainTx({
+      actionTitle: `Burning Edition #${tokenId}`,
+      actionSubtitle: "Reclaiming on-chain AVL storage deposit",
+      successHeadline: "Edition Burned!",
+      successMessage: `Token #${tokenId} was burned and its on-chain storage entries were reclaimed.`,
+      execute: () =>
+        callBylineContract({
+          caller: account.address,
+          func: "BurnEdition",
+          args: [String(tokenId)],
+          memo: `Burn Edition #${tokenId}`,
+        }),
+      afterBroadcast: async () => {
+        invalidateGnoCache();
+        const updated = await fetchCollectorEditions(account.address);
+        setMyCollection(updated);
+      },
+      fallbackError: "Burn failed",
+    });
+  };
+
   const handlePostNote = async (postId: number, noteBody: string) => {
     if (!account) {
       notify("err", "Connect wallet to post a note.");
@@ -1130,6 +1197,194 @@ export default function App() {
         await loadHub(true);
       },
       fallbackError: "Claim failed (hold edition or tip creator)",
+    });
+  };
+
+  const handleListEdition = async (tokenId: number, priceGnot: string) => {
+    if (!account) {
+      notify("err", "Connect wallet to list an edition.");
+      return;
+    }
+    const priceUgnot = Math.round(Number(priceGnot) * 1_000_000);
+    if (!Number.isFinite(priceUgnot) || priceUgnot <= 0) {
+      notify("err", "Enter a valid positive GNOT price.");
+      return;
+    }
+    const mAddr = marketStats?.marketAddr || (await fetchMarketAddress().catch(() => "")) || BYLINE_MARKET_PATH;
+    await runOnChainTx({
+      actionTitle: `Listing Edition #${tokenId}`,
+      actionSubtitle: `Approving Market & listing for ${priceGnot} GNOT`,
+      successHeadline: "Edition Listed!",
+      successMessage: `Token #${tokenId} is now listed on the Secondary Market for ${priceGnot} GNOT.`,
+      primaryCtaLabel: "View Market",
+      onPrimaryCta: () => setView({ kind: "market" }),
+      execute: () =>
+        callBylineBatchContract({
+          caller: account.address,
+          calls: [
+            { pkgPath: BYLINE_REALM_PATH, func: "Approve", args: [mAddr, String(tokenId)] },
+            { pkgPath: BYLINE_MARKET_PATH, func: "ListEdition", args: [String(tokenId), String(priceUgnot)] },
+          ],
+          memo: `List Edition #${tokenId}`,
+        }),
+      afterBroadcast: async () => {
+        await loadHub(true);
+      },
+      fallbackError: "Listing failed",
+    });
+  };
+
+  const handleBuyListing = async (listing: MarketListing) => {
+    if (!account) {
+      openSignIn("Sign in to buy editions", { kind: "market" });
+      return;
+    }
+    await runOnChainTx({
+      actionTitle: `Buying Token #${listing.tokenId}`,
+      actionSubtitle: `${formatGnot(listing.priceUgnot)} (90% seller, 10% perpetual 2-hop royalty)`,
+      successHeadline: "Edition Purchased!",
+      successMessage: `Token #${listing.tokenId} transferred to your wallet with 10% perpetual royalty streamed.`,
+      primaryCtaLabel: "View Collection",
+      onPrimaryCta: () => setView({ kind: "collection" }),
+      execute: () =>
+        callBylineContract({
+          caller: account.address,
+          pkgPath: BYLINE_MARKET_PATH,
+          func: "BuyEdition",
+          args: [String(listing.tokenId)],
+          sendUgnot: listing.priceUgnot,
+          memo: `Buy Edition #${listing.tokenId}`,
+        }),
+      afterBroadcast: async () => {
+        await loadHub(true);
+        const updated = await fetchCollectorEditions(account.address);
+        setMyCollection(updated);
+      },
+      fallbackError: "Purchase failed",
+    });
+  };
+
+  const handleCancelListing = async (tokenId: number) => {
+    if (!account) return;
+    await runOnChainTx({
+      actionTitle: `Cancelling Listing #${tokenId}`,
+      actionSubtitle: "Removing listing from AVL market storage",
+      successHeadline: "Listing Cancelled",
+      successMessage: `Token #${tokenId} was removed from the secondary market.`,
+      execute: () =>
+        callBylineContract({
+          caller: account.address,
+          pkgPath: BYLINE_MARKET_PATH,
+          func: "CancelListing",
+          args: [String(tokenId)],
+          memo: `Cancel Listing #${tokenId}`,
+        }),
+      afterBroadcast: async () => {
+        await loadHub(true);
+      },
+      fallbackError: "Cancel listing failed",
+    });
+  };
+
+  const handleCreateBounty = async (params: {
+    title: string;
+    brief: string;
+    tagsCsv: string;
+    rewardGnot: string;
+  }) => {
+    if (!account) {
+      openSignIn("Sign in to post a research bounty", { kind: "bounties" });
+      return;
+    }
+    const rewardUgnot = Math.round(Number(params.rewardGnot) * 1_000_000);
+    if (!Number.isFinite(rewardUgnot) || rewardUgnot <= 0) {
+      notify("err", "Reward must be positive GNOT.");
+      return;
+    }
+    await runOnChainTx({
+      actionTitle: "Escrowing Research Bounty",
+      actionSubtitle: `${params.rewardGnot} GNOT locked on-chain`,
+      successHeadline: "Bounty Posted!",
+      successMessage: `"${params.title}" is now open with ${params.rewardGnot} GNOT escrowed.`,
+      execute: () =>
+        callBylineContract({
+          caller: account.address,
+          pkgPath: BYLINE_BOUNTIES_PATH,
+          func: "CreateBounty",
+          args: [params.title, params.brief, params.tagsCsv],
+          sendUgnot: rewardUgnot,
+          memo: `Create Bounty`,
+        }),
+      afterBroadcast: async () => {
+        await loadHub(true);
+      },
+      fallbackError: "Create bounty failed",
+    });
+  };
+
+  const handleSubmitBountyArticle = async (bountyId: number, postId: number) => {
+    if (!account) return;
+    await runOnChainTx({
+      actionTitle: `Submitting Article #${postId}`,
+      actionSubtitle: `Linking essay to Bounty #${bountyId}`,
+      successHeadline: "Article Submitted!",
+      successMessage: `Post #${postId} was submitted to Bounty #${bountyId}.`,
+      execute: () =>
+        callBylineContract({
+          caller: account.address,
+          pkgPath: BYLINE_BOUNTIES_PATH,
+          func: "SubmitArticle",
+          args: [String(bountyId), String(postId)],
+          memo: `Submit Bounty #${bountyId}`,
+        }),
+      afterBroadcast: async () => {
+        await loadHub(true);
+      },
+      fallbackError: "Submission failed",
+    });
+  };
+
+  const handleAwardBounty = async (bountyId: number, postId: number) => {
+    if (!account) return;
+    await runOnChainTx({
+      actionTitle: `Awarding Bounty #${bountyId}`,
+      actionSubtitle: `Streaming reward to Post #${postId} + 2-hop citations`,
+      successHeadline: "Bounty Awarded!",
+      successMessage: `Escrowed GNOT was paid atomically to Post #${postId} and its upstream citations.`,
+      execute: () =>
+        callBylineContract({
+          caller: account.address,
+          pkgPath: BYLINE_BOUNTIES_PATH,
+          func: "AwardBounty",
+          args: [String(bountyId), String(postId)],
+          memo: `Award Bounty #${bountyId}`,
+        }),
+      afterBroadcast: async () => {
+        await loadHub(true);
+      },
+      fallbackError: "Award bounty failed",
+    });
+  };
+
+  const handleCancelBounty = async (bountyId: number) => {
+    if (!account) return;
+    await runOnChainTx({
+      actionTitle: `Cancelling Bounty #${bountyId}`,
+      actionSubtitle: "Refunding escrowed GNOT to sponsor",
+      successHeadline: "Bounty Cancelled",
+      successMessage: `Escrowed GNOT for Bounty #${bountyId} was refunded.`,
+      execute: () =>
+        callBylineContract({
+          caller: account.address,
+          pkgPath: BYLINE_BOUNTIES_PATH,
+          func: "CancelBounty",
+          args: [String(bountyId)],
+          memo: `Cancel Bounty #${bountyId}`,
+        }),
+      afterBroadcast: async () => {
+        await loadHub(true);
+      },
+      fallbackError: "Cancel bounty failed",
     });
   };
 
@@ -1270,7 +1525,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setView({ kind: "press" })}
-              className={`hidden sm:inline-flex rounded-xl px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+              className={`hidden sm:inline-flex rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                 view.kind === "press"
                   ? "bg-[var(--surface-subtle)] text-[var(--fg)]"
                   : "text-[var(--muted)] hover:text-[var(--fg)]"
@@ -1281,8 +1536,44 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => setView({ kind: "market" })}
+              className={`hidden lg:inline-flex rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                view.kind === "market"
+                  ? "bg-[var(--surface-subtle)] text-[var(--fg)]"
+                  : "text-[var(--muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              Market
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setView({ kind: "bounties" })}
+              className={`hidden lg:inline-flex rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                view.kind === "bounties"
+                  ? "bg-[var(--surface-subtle)] text-[var(--fg)]"
+                  : "text-[var(--muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              Bounties
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setView({ kind: "graph" })}
+              className={`hidden lg:inline-flex rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                view.kind === "graph"
+                  ? "bg-[var(--surface-subtle)] text-[var(--fg)]"
+                  : "text-[var(--muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              Graph
+            </button>
+
+            <button
+              type="button"
               onClick={() => setView({ kind: "collection" })}
-              className={`hidden sm:inline-flex rounded-xl px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+              className={`hidden sm:inline-flex rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                 view.kind === "collection"
                   ? "bg-[var(--surface-subtle)] text-[var(--fg)]"
                   : "text-[var(--muted)] hover:text-[var(--fg)]"
@@ -1482,6 +1773,44 @@ export default function App() {
           />
         )}
 
+        {view.kind === "market" && (
+          <MarketView
+            listings={marketListings}
+            stats={marketStats}
+            viewerAddr={account?.address || ""}
+            isDark={isDark}
+            busy={busy}
+            onOpenPost={(postId) => setView({ kind: "post", postId })}
+            onBuyListing={handleBuyListing}
+            onCancelListing={handleCancelListing}
+            onGoCollection={() => setView({ kind: "collection" })}
+            onExplore={() => setView({ kind: "explore" })}
+          />
+        )}
+
+        {view.kind === "bounties" && (
+          <BountiesView
+            bounties={bounties}
+            stats={bountyStats}
+            myPosts={myPublishedPosts}
+            viewerAddr={account?.address || ""}
+            busy={busy}
+            onOpenPost={(postId) => setView({ kind: "post", postId })}
+            onCreateBounty={handleCreateBounty}
+            onSubmitArticle={handleSubmitBountyArticle}
+            onAwardBounty={handleAwardBounty}
+            onCancelBounty={handleCancelBounty}
+          />
+        )}
+
+        {view.kind === "graph" && (
+          <CitationGraphView
+            posts={posts}
+            gnowebGraphUrl={`${gnowebRealmUrl}:graph`}
+            onOpenPost={(postId) => setView({ kind: "post", postId })}
+          />
+        )}
+
         {view.kind === "stories" &&
           (account ? (
             <MyArticlesView
@@ -1517,6 +1846,8 @@ export default function App() {
               onOpenPost={(postId) => setView({ kind: "post", postId })}
               onToggleBookmark={handleToggleBookmark}
               onTransfer={handleTransferEdition}
+              onListForSale={handleListEdition}
+              onBurn={handleBurnEdition}
               onExplore={() => setView({ kind: "explore" })}
             />
           ) : (

@@ -379,7 +379,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
                   <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1" />
                 </button>
 
-                <div className="flex items-center justify-center gap-4 text-xs text-[var(--muted)]">
+                <div className="flex items-center justify-center text-xs text-[var(--muted)]">
                   <a
                     href="https://adena.app"
                     target="_blank"
@@ -387,15 +387,6 @@ export const SignInModal: React.FC<SignInModalProps> = ({
                     className="hover:text-[var(--fg)] underline underline-offset-4 transition-colors"
                   >
                     Get Adena
-                  </a>
-                  <span>·</span>
-                  <a
-                    href="https://faucet.gno.land"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hover:text-[var(--fg)] underline underline-offset-4 transition-colors"
-                  >
-                    Faucet
                   </a>
                 </div>
               </div>
