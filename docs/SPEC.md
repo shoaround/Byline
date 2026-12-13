@@ -12,8 +12,8 @@
 
 ### Composable Realms (`r/byline/v4/*`)
 - `gno/r/byline/v4/hub`:
-  - **Write (Crossing):** `RegisterProfile`, `UpdateProfile`, `PublishPost`, `PublishPostWithCitations`, `UpdatePost`, `TipCreator`, `CollectPost`, `PostNote`, `Approve`, `TransferFrom`, `BurnEdition`.
-  - **Read / Composable Getters:** `ResolveHandle`, `ResolveAddress`, `GetStatsJSON`, `ListCreatorsJSON`, `GetCreatorJSON`, `GetCreatorTipsJSON`, `ListPostsJSON`, `GetPostJSON`, `GetPostNotesJSON`, `GetEditionSVG`, `GetCollectorEditionsJSON`, `VerifyEditionJSON`, `TokenURIOf`, `OwnerOf`, `GetApproved`, `HasCollected`, `IsSupporter`, `GetPostAuthor`, `GetPostSplitInfo`, `GetEditionPostID`, `GetEditionSerial`, `GetProtocolGraphSVG`.
+  - **Write (Crossing):** `RegisterProfile`, `UpdateProfile`, `PublishPost`, `PublishPostWithCitations`, `PublishPostWithOptions`, `UpdatePost`, `SetPostCover`, `PinPost`, `CreateSeries`, `AddPostToSeries`, `ConfigureMembership`, `SubscribeCreator`, `SetMemberFreeCollect`, `SetCollectLimits`, `CloseCollecting`, `TipCreator`, `CollectPost`, `CollectPostFor`, `PostNote`, `PostNoteWithQuote`, `ReplyNote`, `PinNote`, `FollowCreator`, `UnfollowCreator`, `Approve`, `TransferFrom`, `BurnEdition`.
+  - **Read / Composable Getters:** `ResolveHandle`, `ResolveAddress`, `GetStatsJSON`, `ListCreatorsJSON`, `GetCreatorJSON`, `GetCreatorTipsJSON`, `GetCreatorMembersJSON`, `GetFollowersJSON`, `ListPostsJSON`, `GetPostJSON`, `ListSeriesJSON`, `GetSeriesJSON`, `GetPostNotesJSON`, `GetEditionSVG`, `GetCollectorEditionsJSON`, `GetPostCollectorsJSON`, `VerifyEditionJSON`, `TokenURIOf`, `OwnerOf`, `GetApproved`, `HasCollected`, `IsSupporter`, `IsFollowing`, `IsActiveMember`, `GetFollowingHandlesJSON`, `GetWalletMintedCount`, `GetPostAuthor`, `GetPostSplitInfo`, `GetEditionPostID`, `GetEditionSerial`, `GetProtocolGraphSVG`.
   - **gnoweb Routes (`Render(path string)`):** `""` (Home feed), `"u/<handle>"` (Creator Hub), `"p/<postID>"` (Article reader), `"c/<tokenID>"` (Edition receipt & SVG), `"graph"` (Protocol Citation SVG).
 - `gno/r/byline/v4/press`:
   - **Write (Crossing):** `CreatePublication`, `PublishIssue`, `CollectIssue`.
@@ -22,8 +22,8 @@
   - **Write (Crossing):** `CreatePerk`, `ClaimPerk`.
   - **Read:** `ListPerksJSON`, `HasClaimed`, `Render`.
 - `gno/r/byline/v4/market`:
-  - **Write (Crossing):** `ListEdition`, `CancelListing`, `BuyEdition`.
-  - **Read:** `GetMarketAddress`, `GetListingsJSON`, `GetMarketStatsJSON`, `Render`.
+  - **Write (Crossing):** `ListEdition`, `UpdateListingPrice`, `CancelListing`, `BuyEdition`, `MakeOffer`, `CancelOffer`, `AcceptOffer`, `MakePostOffer`, `CancelPostOffer`, `AcceptPostOffer`.
+  - **Read:** `GetMarketAddress`, `GetListingsJSON`, `GetOffersJSON`, `GetPostOffersJSON`, `GetSaleHistoryJSON`, `GetMarketStatsJSON`, `Render`.
 - `gno/r/byline/v4/bounties`:
   - **Write (Crossing):** `CreateBounty`, `SubmitArticle`, `AwardBounty`, `CancelBounty`.
   - **Read:** `GetBountiesJSON`, `GetBountyStatsJSON`, `Render`.
@@ -46,6 +46,7 @@
 - Handle: `3..24` chars, `[a-z0-9_-]`, cannot start/end with `-` or `_`, reserved routes blocked.
 - Links: max `8` links, URL must start with `https://`, `http://`, or `gno.land/`; spaces, quotes, and `<`/`>` rejected.
 - Bio: max `280` chars; Tip message: max `200` chars; Article body: max `24000` chars.
+- Collect Limits: `MaxCollectBatch = 10` editions per `CollectPostFor` call; `maxPerWallet >= 0` enforced against lifetime per-wallet mint counts; `collectUntilUnix >= 0` enforced against `time.Now().Unix()`.
 - Coin-bearing entrypoints enforce `cur.Previous().IsUserCall()`.
 
 ## 4. Environment Configuration

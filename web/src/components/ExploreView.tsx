@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 import { ArticleCover } from "@/components/ArticleCover";
 import { CreatorAvatar } from "@/components/CreatorAvatar";
@@ -9,6 +9,10 @@ interface ExploreViewProps {
   posts: ArticlePost[];
   creators: CreatorProfile[];
   searchQuery: string;
+  followingHandles?: string[];
+  mutedHandles?: string[];
+  isAuthenticated?: boolean;
+  onClearMuted?: () => void;
   onOpenPost: (postId: number) => void;
   onOpenCreator: (handle: string) => void;
   onQuickCollect: (post: ArticlePost) => void;
@@ -18,10 +22,35 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   posts,
   creators,
   searchQuery,
+  followingHandles = [],
+  mutedHandles = [],
+  isAuthenticated = false,
+  onClearMuted,
   onOpenPost,
   onOpenCreator,
   onQuickCollect,
 }) => {
+  const [feedTab, setFeedTab] = useState<"all" | "following">("all");
+  const [selectedTag, setSelectedTag] = useState<string>("all");
+  const [sortMode, setSortMode] = useState<"latest" | "collected" | "cited" | "free">("latest");
+  const [creatorSort, setCreatorSort] = useState<"editions" | "followers" | "articles">("editions");
+  const followingSet = useMemo(() => new Set(followingHandles), [followingHandles]);
+  const mutedSet = useMemo(() => new Set(mutedHandles), [mutedHandles]);
+
+  const allTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    posts.forEach((p) => {
+      p.tags.forEach((t) => {
+        const clean = t.trim().toLowerCase();
+        if (clean) counts.set(clean, (counts.get(clean) || 0) + 1);
+      });
+    });
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([tag]) => tag);
+  }, [posts]);
+
   const creatorMap = useMemo(() => {
     const m = new Map<string, CreatorProfile>();
     creators.forEach((c) => m.set(c.handle, c));
@@ -31,7 +60,19 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const qHandle = q.replace(/^@+/, "");
-    return posts.filter((p) => {
+    const list = posts.filter((p) => {
+      if (mutedSet.has(p.authorHandle)) {
+        return false;
+      }
+      if (feedTab === "following" && !followingSet.has(p.authorHandle)) {
+        return false;
+      }
+      if (selectedTag !== "all" && !p.tags.some((t) => t.toLowerCase() === selectedTag)) {
+        return false;
+      }
+      if (sortMode === "free" && p.priceUgnot !== 0) {
+        return false;
+      }
       const authorName = creatorMap.get(p.authorHandle)?.displayName.toLowerCase() || "";
       return (
         !q ||
@@ -42,13 +83,101 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         p.tags.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [posts, searchQuery, creatorMap]);
+    return [...list].sort((a, b) => {
+      if (sortMode === "collected") return b.mintedCount - a.mintedCount || b.id - a.id;
+      if (sortMode === "cited") {
+        return (b.citedByPostIds?.length || 0) - (a.citedByPostIds?.length || 0) || b.id - a.id;
+      }
+      return b.id - a.id;
+    });
+  }, [posts, searchQuery, creatorMap, feedTab, followingSet, selectedTag, sortMode]);
+
+  const sortedCreators = useMemo(() => {
+    return creators
+      .filter((c) => !mutedSet.has(c.handle))
+      .sort((a, b) => {
+        if (creatorSort === "followers") return (b.followerCount || 0) - (a.followerCount || 0);
+        if (creatorSort === "articles") return b.postCount - a.postCount;
+        return b.editionCount - a.editionCount;
+      });
+  }, [creators, creatorSort, mutedSet]);
 
   const leadPost = filteredPosts[0];
   const gridPosts = filteredPosts.slice(1);
 
   return (
     <div className="space-y-12">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(isAuthenticated || followingHandles.length > 0) && (
+            <>
+              <button
+                type="button"
+                onClick={() => setFeedTab("all")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  feedTab === "all"
+                    ? "bg-[var(--surface-subtle)] text-[var(--fg)]"
+                    : "text-[var(--muted)] hover:text-[var(--fg)]"
+                }`}
+              >
+                All Essays
+              </button>
+              <button
+                type="button"
+                onClick={() => setFeedTab("following")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  feedTab === "following"
+                    ? "bg-[var(--surface-subtle)] text-[var(--fg)]"
+                    : "text-[var(--muted)] hover:text-[var(--fg)]"
+                }`}
+              >
+                Following ({followingHandles.length})
+              </button>
+              <span className="mx-1 h-4 w-px bg-[var(--border)]" aria-hidden="true" />
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setSelectedTag("all")}
+            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+              selectedTag === "all"
+                ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                : "text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)]"
+            }`}
+          >
+            All
+          </button>
+          {allTags.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => setSelectedTag(tag === selectedTag ? "all" : tag)}
+              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                selectedTag === tag
+                  ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                  : "text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)]"
+              }`}
+            >
+              #{tag}
+            </button>
+          ))}
+        </div>
+
+        <label className="inline-flex items-center gap-2 text-xs text-[var(--muted)]">
+          <span>Sort</span>
+          <select
+            aria-label="Sort essays"
+            value={sortMode}
+            onChange={(e) => setSortMode(e.target.value as typeof sortMode)}
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--fg)] outline-none focus:border-[var(--accent)] cursor-pointer"
+          >
+            <option value="latest">Latest</option>
+            <option value="collected">Most Collected</option>
+            <option value="cited">Most Cited</option>
+            <option value="free">Free Collect</option>
+          </select>
+        </label>
+      </div>
       {/* Featured Lead Story (Mirror / Paragraph Hero Card) */}
       {leadPost ? (
         <section
@@ -64,6 +193,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               <ArticleCover
                 slug={leadPost.slug}
                 title={leadPost.title}
+                coverUrl={leadPost.coverUrl}
                 className="transition-transform duration-500 ease-out group-hover:scale-[1.02]"
               />
             </button>
@@ -160,6 +290,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                     <ArticleCover
                       slug={post.slug}
                       title={post.title}
+                      coverUrl={post.coverUrl}
                       className="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     />
                   </button>
@@ -223,15 +354,48 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 
       {/* Featured Creators Strip */}
       <section className="pt-2">
-        <div className="mb-5 flex items-baseline justify-between">
-          <h2 className="font-display text-2xl font-semibold text-[var(--fg)]">
-            Creator Hubs
-          </h2>
-          <span className="text-xs text-[var(--muted)]">{creators.length} active</span>
+        <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
+          <div className="flex items-baseline gap-3">
+            <h2 className="font-display text-2xl font-semibold text-[var(--fg)]">
+              Creator Hubs
+            </h2>
+            <span className="text-xs text-[var(--muted)]">{sortedCreators.length} active</span>
+            {mutedHandles.length > 0 && onClearMuted && (
+              <button
+                type="button"
+                onClick={onClearMuted}
+                className="text-xs text-[var(--muted)] underline hover:text-[var(--fg)] cursor-pointer"
+              >
+                {mutedHandles.length} muted (Reset)
+              </button>
+            )}
+          </div>
+          <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5">
+            {(
+              [
+                { id: "editions", label: "Most Collected" },
+                { id: "followers", label: "Most Followers" },
+                { id: "articles", label: "Most Articles" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setCreatorSort(opt.id)}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  creatorSort === opt.id
+                    ? "bg-[var(--surface-subtle)] text-[var(--fg)]"
+                    : "text-[var(--muted)] hover:text-[var(--fg)]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {creators.map((c) => (
+          {sortedCreators.map((c) => (
             <button
               key={c.handle}
               type="button"

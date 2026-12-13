@@ -79,6 +79,15 @@ export class BylineClient {
     return JSON.parse(await this.qeval(this.config.hubPath, `GetProfileJSON(${safe})`));
   }
 
+  async getCreator(handle) {
+    const safe = JSON.stringify(handle);
+    const [profile, posts] = await Promise.all([
+      this.getProfile(handle),
+      JSON.parse(await this.qeval(this.config.hubPath, `GetCreatorPostsJSON(${safe})`)),
+    ]);
+    return { profile, posts };
+  }
+
   async listPosts(limit = 20) {
     return JSON.parse(await this.qeval(this.config.hubPath, `ListPostsJSON(${Number(limit)})`));
   }
@@ -147,6 +156,83 @@ export class BylineClient {
 
   async getBountyStats() {
     return JSON.parse(await this.qeval(this.config.bountiesPath, "GetBountyStatsJSON()"));
+  }
+
+  async getFollowing(addr) {
+    return JSON.parse(await this.qeval(this.config.hubPath, `GetFollowingHandlesJSON(${JSON.stringify(addr)})`));
+  }
+
+  async getPostCollectors(postId) {
+    return JSON.parse(await this.qeval(this.config.hubPath, `GetPostCollectorsJSON(${Number(postId)})`));
+  }
+
+  async listSeries(authorHandle = "", limit = 50, offset = 0) {
+    return JSON.parse(
+      await this.qeval(
+        this.config.hubPath,
+        `ListSeriesJSON(${JSON.stringify(authorHandle)},${Number(limit)},${Number(offset)})`
+      )
+    );
+  }
+
+  async listMarketOffers(tokenId = 0) {
+    return JSON.parse(await this.qeval(this.config.marketPath, `GetOffersJSON(${Number(tokenId)})`));
+  }
+
+  async listPostOffers(postId = 0) {
+    return JSON.parse(await this.qeval(this.config.marketPath, `GetPostOffersJSON(${Number(postId)})`));
+  }
+
+  async listSaleHistory(postId = 0, limit = 30) {
+    return JSON.parse(
+      await this.qeval(this.config.marketPath, `GetSaleHistoryJSON(${Number(postId)},${Number(limit)})`)
+    );
+  }
+
+  async getCreatorMembers(handle) {
+    return JSON.parse(await this.qeval(this.config.hubPath, `GetCreatorMembersJSON(${JSON.stringify(handle)})`));
+  }
+
+  async getFollowers(handle) {
+    return JSON.parse(await this.qeval(this.config.hubPath, `GetFollowersJSON(${JSON.stringify(handle)})`));
+  }
+
+  buildRssXml(creator, posts, baseUrl = "https://byline.press") {
+    const esc = (s) =>
+      String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    const cleanBase = baseUrl.replace(/\/+$/, "");
+    const handle = creator?.handle || "byline";
+    const items = (posts || [])
+      .map((p) => {
+        const link = `${cleanBase}/@${encodeURIComponent(p.authorHandle || handle)}/${encodeURIComponent(p.slug)}`;
+        const pubDate = p.createdUnix ? new Date(p.createdUnix * 1000).toUTCString() : new Date().toUTCString();
+        return [
+          "    <item>",
+          `      <title>${esc(p.title)}</title>`,
+          `      <link>${esc(link)}</link>`,
+          `      <guid isPermaLink="true">${esc(link)}</guid>`,
+          `      <description>${esc(p.summary)}</description>`,
+          `      <pubDate>${pubDate}</pubDate>`,
+          "    </item>",
+        ].join("\n");
+      })
+      .join("\n");
+
+    return [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<rss version="2.0">',
+      "  <channel>",
+      `    <title>${esc(creator?.displayName || `@${handle}`)} on Byline</title>`,
+      `    <link>${esc(`${cleanBase}/@${encodeURIComponent(handle)}`)}</link>`,
+      `    <description>${esc(creator?.bio || "Permanent on-chain essays on Gno.land")}</description>`,
+      items,
+      "  </channel>",
+      "</rss>",
+    ].join("\n");
   }
 }
 

@@ -240,3 +240,91 @@ export async function fetchBountyStats(): Promise<import("@/types").BountyStats>
   const raw = await queryRealmEval("GetBountyStatsJSON()", false, BYLINE_BOUNTIES_PATH);
   return JSON.parse(raw) as import("@/types").BountyStats;
 }
+
+export async function fetchFollowingHandles(addr: string): Promise<string[]> {
+  if (!addr) return [];
+  const raw = await queryRealmEval(`GetFollowingHandlesJSON(${JSON.stringify(addr)})`);
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? (parsed as string[]) : [];
+}
+
+export async function fetchWalletMintedCount(postId: number, addr: string): Promise<number> {
+  if (!addr || !postId) return 0;
+  const raw = await queryRealmEval(`GetWalletMintedCount(${postId}, ${JSON.stringify(addr)})`);
+  const m = raw.match(/-?\d+/);
+  return m ? Number(m[0]) : 0;
+}
+
+export async function fetchPostCollectors(postId: number): Promise<import("@/types").PostCollectorEntry[]> {
+  const raw = await queryRealmEval(`GetPostCollectorsJSON(${postId})`);
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? (parsed as import("@/types").PostCollectorEntry[]) : [];
+}
+
+
+export async function fetchSeries(
+  authorHandle = "",
+  limit = 50,
+  offset = 0
+): Promise<import("@/types").ArticleSeries[]> {
+  const raw = await queryRealmEval(
+    `ListSeriesJSON(${JSON.stringify(authorHandle)},${limit},${offset})`
+  );
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? (parsed as import("@/types").ArticleSeries[]) : [];
+}
+
+export async function fetchMarketOffers(
+  tokenId = 0
+): Promise<import("@/types").MarketOffer[]> {
+  const raw = await queryRealmEval(`GetOffersJSON(${tokenId})`, false, BYLINE_MARKET_PATH);
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? (parsed as import("@/types").MarketOffer[]) : [];
+}
+
+
+export async function fetchCreatorMembers(
+  handle: string
+): Promise<import("@/types").CreatorMembership[]> {
+  if (!handle) return [];
+  const raw = await queryRealmEval(`GetCreatorMembersJSON(${JSON.stringify(handle)})`);
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? (parsed as import("@/types").CreatorMembership[]) : [];
+}
+
+export async function fetchFollowers(
+  handle: string
+): Promise<import("@/types").FollowerEntry[]> {
+  if (!handle) return [];
+  const raw = await queryRealmEval(`GetFollowersJSON(${JSON.stringify(handle)})`);
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? (parsed as import("@/types").FollowerEntry[]) : [];
+}
+
+export async function fetchMarketPostOffers(
+  postId = 0
+): Promise<import("@/types").PostOffer[]> {
+  const raw = await queryRealmEval(`GetPostOffersJSON(${postId})`, false, BYLINE_MARKET_PATH);
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? (parsed as import("@/types").PostOffer[]) : [];
+}
+
+export async function fetchMarketSaleHistory(
+  postId = 0,
+  limit = 30
+): Promise<import("@/types").MarketSaleRecord[]> {
+  const raw = await queryRealmEval(
+    `GetSaleHistoryJSON(${postId},${limit})`,
+    false,
+    BYLINE_MARKET_PATH
+  );
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? (parsed as import("@/types").MarketSaleRecord[]) : [];
+}
+
+export async function fetchVerifyEdition(
+  tokenId: number
+): Promise<import("@/types").EditionVerification> {
+  const raw = await queryRealmEval(`VerifyEditionJSON(${tokenId})`);
+  return JSON.parse(raw) as import("@/types").EditionVerification;
+}

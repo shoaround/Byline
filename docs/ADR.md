@@ -35,3 +35,28 @@
 - **Context:** Writers and collectors need liquid secondary trading with perpetual citation royalties, as well as trust-minimized research commissions.
 - **Decision:** Isolate `r/byline/v4/market` (90% seller / 10% perpetual 2-hop creator+citation royalty via atomic `Approve` + `ListEdition` and `BuyEdition`) and `r/byline/v4/bounties` (escrowed GNOT commissions with anti-rugpull `CancelBounty` and 2-hop citation splits on `AwardBounty`) into dedicated composable realms.
 - **Consequences:** Clean separation of concerns, zero custody on secondary trades, and enforceable creator royalties across both primary and secondary markets.
+
+## ADR-007: Per-Wallet Collect Limits, Timed Windows & Anti-Transfer Bypass
+- **Status:** Accepted
+- **Context:** Supply caps alone allow a single buyer to sweep an entire limited or free edition, and checking current GRC721 balance can be bypassed by transferring or burning tokens.
+- **Decision:** Track lifetime mint counts per `(postID, caller)` in `mintedByWalletTree` (`avl.Tree`) inside `r/byline/v4/hub`, enforce `maxPerWallet`, `collectUntilUnix`, and `collectClosed` inside `CollectPost` / `CollectPostFor`, and expose `SetCollectLimits` and `CloseCollecting` for authors.
+- **Consequences:** Sybil-resistant collect fairness per wallet, native timed open editions, and zero bypass via token transfers or burns.
+
+## ADR-008: On-Chain Creator Follows, Batch/Gift Collects & Writer Provenance Tooling
+- **Status:** Accepted
+- **Context:** Readers need a persistent creator subscription graph and gifting/multi-copy minting, while writers need full revision provenance and collector visibility.
+- **Decision:** Add `followsByFollowerTree` and `followersByHandleTree` (`FollowCreator`, `UnfollowCreator`, `GetFollowingHandlesJSON`), atomic `CollectPostFor(postID, recipient, quantity, referrer)` capped at `MaxCollectBatch = 10`, full `revisions` arrays in `GetPostJSON`, and `GetPostCollectorsJSON` for writer analytics and CSV exports.
+- **Consequences:** Complete on-chain social publishing loop with zero centralized database dependencies.
+
+## ADR-009: On-Chain Series, Threaded Marginalia & Escrowed Secondary Offers
+- **Status:** Accepted
+- **Context:** Long-form publications need ordered multi-part Series, collector discussions need threaded replies and author-pinned highlights, and secondary markets need price-discovery offers alongside fixed-price listings.
+- **Decision:** Add `Series` (`CreateSeries`, `AddPostToSeries`, `ListSeriesJSON`, `GetSeriesJSON`), `ReplyNote` (`parentNoteId`), `PinNote` (`pinnedNoteId`), and HTTPS `SetPostCover` (`coverUrl`) to `r/byline/v4/hub`; and add `UpdateListingPrice` plus escrowed GNOT `MakeOffer`, `CancelOffer`, and `AcceptOffer` (preserving the 90/10 2-hop perpetual royalty split and clearing any active listing on `tokenID`) to `r/byline/v4/market`.
+- **Consequences:** Native multi-part editorial series, structured reader marginalia, and true bid/ask liquidity on secondary editions with zero off-chain state.
+
+
+## ADR-010: Creator Memberships, Quote-Anchored Notes, Article-Wide Floor Offers & On-Chain Trade History
+- **Status:** Accepted
+- **Context:** Creators need recurring zero-custody patronage tiers with optional member-free collects, readers need quote-anchored marginalia and revision diffs, and secondary markets need article-wide floor bids plus verifiable on-chain trade history.
+- **Decision:** Add `Membership` (`ConfigureMembership`, `SubscribeCreator`, `IsActiveMember`, `GetCreatorMembersJSON`), `SetMemberFreeCollect`, `PinPost`, `PostNoteWithQuote`, `GetFollowersJSON`, and revision `Title`/`Summary` snapshots in `r/byline/v4/hub`; and add `PostOffer` (`MakePostOffer`, `CancelPostOffer`, `AcceptPostOffer`, `GetPostOffersJSON`) plus `SaleRecord` (`GetSaleHistoryJSON`) in `r/byline/v4/market`.
+- **Consequences:** Complete on-chain publishing, patronage, provenance, and secondary liquidity without centralized servers or databases.

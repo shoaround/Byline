@@ -13,7 +13,7 @@ import {
   subscribeProfileMedia,
 } from "@/lib/profileMedia";
 import { parseImportedMarkdown, type StoryDraft } from "@/lib/drafts";
-import type { ArticlePost } from "@/types";
+import type { ArticlePost, ArticleSeries } from "@/types";
 
 interface StudioViewProps {
   mode: "write" | "profile";
@@ -59,6 +59,17 @@ interface StudioViewProps {
   setPostPriceGnot: (v: string) => void;
   postMaxSupply: string;
   setPostMaxSupply: (v: string) => void;
+  postMaxPerWallet: string;
+  setPostMaxPerWallet: (v: string) => void;
+  postCollectWindowHours: string;
+  setPostCollectWindowHours: (v: string) => void;
+  postCoverUrl?: string;
+  setPostCoverUrl?: (v: string) => void;
+  postSeriesSlug?: string;
+  setPostSeriesSlug?: (v: string) => void;
+  postMemberFree?: boolean;
+  setPostMemberFree?: (v: boolean) => void;
+  mySeries?: ArticleSeries[];
   postCoAuthor: string;
   setPostCoAuthor: (v: string) => void;
   postCoAuthorPct: string;
@@ -138,6 +149,17 @@ export const StudioView: React.FC<StudioViewProps> = ({
   setPostPriceGnot,
   postMaxSupply,
   setPostMaxSupply,
+  postMaxPerWallet,
+  setPostMaxPerWallet,
+  postCollectWindowHours,
+  setPostCollectWindowHours,
+  postCoverUrl = "",
+  setPostCoverUrl,
+  postSeriesSlug = "",
+  setPostSeriesSlug,
+  postMemberFree = false,
+  setPostMemberFree,
+  mySeries = [],
   postCoAuthor,
   setPostCoAuthor,
   postCoAuthorPct,
@@ -818,6 +840,38 @@ export const StudioView: React.FC<StudioViewProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[var(--muted)] mb-1">
+                    Max Per Wallet (0 = Unlimited)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={postMaxPerWallet}
+                    onChange={(e) => setPostMaxPerWallet(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[var(--muted)] mb-1">
+                    Collect Window
+                  </label>
+                  <select
+                    value={postCollectWindowHours}
+                    onChange={(e) => setPostCollectWindowHours(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+                  >
+                    <option value="0">Open forever</option>
+                    <option value="24">24 hours</option>
+                    <option value="72">72 hours</option>
+                    <option value="168">7 days</option>
+                    <option value="720">30 days</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[var(--muted)] mb-1">
                     Slug
                   </label>
                   <input
@@ -869,6 +923,57 @@ export const StudioView: React.FC<StudioViewProps> = ({
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
+
+              {(setPostCoverUrl || setPostSeriesSlug || setPostMemberFree) && (
+                <div className="space-y-2.5 border-t border-[var(--border)] pt-3">
+                  {setPostCoverUrl && (
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--muted)] mb-1">
+                        Cover Image URL (optional https://)
+                      </label>
+                      <input
+                        type="url"
+                        placeholder="https://images.unsplash.com/..."
+                        value={postCoverUrl}
+                        onChange={(e) => setPostCoverUrl(e.target.value)}
+                        className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-center">
+                    {setPostSeriesSlug && mySeries.length > 0 && (
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--muted)] mb-1">
+                          Assign Series
+                        </label>
+                        <select
+                          value={postSeriesSlug}
+                          onChange={(e) => setPostSeriesSlug(e.target.value)}
+                          className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+                        >
+                          <option value="">None</option>
+                          {mySeries.map((s) => (
+                            <option key={s.slug} value={s.slug}>
+                              {s.title}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                    {setPostMemberFree && (
+                      <label className="inline-flex items-center gap-2 text-xs text-[var(--fg)] cursor-pointer pt-4">
+                        <input
+                          type="checkbox"
+                          checked={postMemberFree}
+                          onChange={(e) => setPostMemberFree(e.target.checked)}
+                          className="rounded border-[var(--border)]"
+                        />
+                        Free for Active Members
+                      </label>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {allPosts.length > 0 && (
                 <div className="space-y-2 border-t border-[var(--border)] pt-3">

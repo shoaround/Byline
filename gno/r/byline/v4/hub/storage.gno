@@ -24,12 +24,19 @@ var (
 	tipsByHandleTree      *avl.Tree // handle + ":" + PadUint64(tipID) -> *Tip
 	notesByPostTree       *avl.Tree // PadUint64(postID) + ":" + PadUint64(noteID) -> *Note
 	supportersTree        *avl.Tree // handle + ":" + addr -> bool
+	mintedByWalletTree    *avl.Tree // PadUint64(postID) + ":" + addr -> int64
+	followsByFollowerTree *avl.Tree // followerAddr + ":" + handle -> bool
+	followersByHandleTree *avl.Tree // handle + ":" + followerAddr -> bool
+	seriesTree            *avl.Tree // slug -> *Series
+	seriesSeqTree         *avl.Tree // PadUint64(seriesID) -> slug
+	membershipsTree       *avl.Tree // handle + ":" + memberAddr -> *Membership
 
 	nextCreatorSeq   uint64 = 1
 	nextPostID       uint64 = 1
 	nextEditionID    uint64 = 1
 	nextTipID        uint64 = 1
 	nextNoteID       uint64 = 1
+	nextSeriesID     uint64 = 1
 	totalVolumeUgnot int64
 )
 
@@ -48,12 +55,19 @@ func resetState() {
 	tipsByHandleTree = avl.NewTree()
 	notesByPostTree = avl.NewTree()
 	supportersTree = avl.NewTree()
+	mintedByWalletTree = avl.NewTree()
+	followsByFollowerTree = avl.NewTree()
+	followersByHandleTree = avl.NewTree()
+	seriesTree = avl.NewTree()
+	seriesSeqTree = avl.NewTree()
+	membershipsTree = avl.NewTree()
 
 	nextCreatorSeq = 1
 	nextPostID = 1
 	nextEditionID = 1
 	nextTipID = 1
 	nextNoteID = 1
+	nextSeriesID = 1
 	totalVolumeUgnot = 0
 }
 
@@ -292,4 +306,134 @@ func parseTokenIDStr(raw string) uint64 {
 		panic("invalid tokenID string")
 	}
 	return id
+}
+
+func walletMintKey(postID uint64, addr string) string {
+	return avl.PadUint64(postID) + ":" + addr
+}
+
+func getMintedByWallet(postID uint64, addr string) int64 {
+	v, ok := mintedByWalletTree.Get(walletMintKey(postID, addr))
+	if !ok || v == nil {
+		return 0
+	}
+	return v.(int64)
+}
+
+func addMintedByWallet(postID uint64, addr string, delta int64) int64 {
+	next := getMintedByWallet(postID, addr) + delta
+	mintedByWalletTree.Set(walletMintKey(postID, addr), next)
+	return next
+}
+
+func setFollow(follower, handle string) bool {
+	fk := follower + ":" + handle
+	if v, ok := followsByFollowerTree.Get(fk); ok && v != nil && v.(bool) {
+		return false
+	}
+	followsByFollowerTree.Set(fk, true)
+	followersByHandleTree.Set(handle+":"+follower, true)
+	return true
+}
+
+func removeFollow(follower, handle string) bool {
+	fk := follower + ":" + handle
+	if v, ok := followsByFollowerTree.Get(fk); !ok || v == nil || !v.(bool) {
+		return false
+	}
+	followsByFollowerTree.Remove(fk)
+	followersByHandleTree.Remove(handle + ":" + follower)
+	return true
+}
+
+func isFollowingAddr(follower, handle string) bool {
+	v, ok := followsByFollowerTree.Get(follower + ":" + handle)
+	return ok && v != nil && v.(bool)
+}
+
+func getFollowingHandles(follower string) []string {
+	start, end := ownerPrefix(follower)
+	var out []string
+	prefixLen := len(follower) + 1
+	followsByFollowerTree.Iterate(start, end, func(k string, v any) bool {
+		if v != nil && v.(bool) && len(k) > prefixLen {
+			out = append(out, k[prefixLen:])
+		}
+		return false
+	})
+	return out
+}
+
+func getNote(postID, noteID uint64) (*Note, bool) {
+	v, ok := notesByPostTree.Get(avl.PadUint64(postID) + ":" + avl.PadUint64(noteID))
+	if !ok || v == nil {
+		return nil, false
+	}
+	return v.(*Note), true
+}
+
+func getSeries(slug string) (*Series, bool) {
+	v, ok := seriesTree.Get(slug)
+	if !ok || v == nil {
+		return nil, false
+	}
+	return v.(*Series), true
+}
+
+func setSeries(s *Series) {
+	seriesTree.Set(s.Slug, s)
+}
+
+func addSeriesSeq(id uint64, slug string) {
+	seriesSeqTree.Set(avl.PadUint64(id), slug)
+}
+
+func getAllSeriesOrdered() []*Series {
+	var out []*Series
+	seriesSeqTree.Iterate("", "", func(_ string, v any) bool {
+		if v != nil {
+			if s, ok := getSeries(v.(string)); ok {
+				out = append(out, s)
+			}
+		}
+		return false
+	})
+	return out
+}
+
+func getMembership(handle, addr string) (*Membership, bool) {
+	v, ok := membershipsTree.Get(handle + ":" + addr)
+	if !ok || v == nil {
+		return nil, false
+	}
+	return v.(*Membership), true
+}
+
+func setMembership(m *Membership) {
+	membershipsTree.Set(m.Handle+":"+m.Member.String(), m)
+}
+
+func getMembersForHandle(handle string) []*Membership {
+	start, end := ownerPrefix(handle)
+	var out []*Membership
+	membershipsTree.Iterate(start, end, func(_ string, v any) bool {
+		if v != nil {
+			out = append(out, v.(*Membership))
+		}
+		return false
+	})
+	return out
+}
+
+func getFollowersForHandle(handle string) []string {
+	start, end := ownerPrefix(handle)
+	var out []string
+	prefixLen := len(handle) + 1
+	followersByHandleTree.Iterate(start, end, func(k string, v any) bool {
+		if v != nil && v.(bool) && len(k) > prefixLen {
+			out = append(out, k[prefixLen:])
+		}
+		return false
+	})
+	return out
 }

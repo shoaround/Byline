@@ -3,6 +3,7 @@ package hub
 import (
 	"strconv"
 	"strings"
+	"time"
 )
 
 func escJSON(s string) string {
@@ -61,6 +62,13 @@ func profileJSON(p *Profile) string {
 	b.WriteString(`,"totalTipsUgnot":` + strconv.FormatInt(p.TotalTipsUgnot, 10))
 	b.WriteString(`,"totalSalesUgnot":` + strconv.FormatInt(p.TotalSalesUgnot, 10))
 	b.WriteString(`,"totalCitationsUgnot":` + strconv.FormatInt(p.TotalCitationsUgnot, 10))
+	b.WriteString(`,"totalMembershipUgnot":` + strconv.FormatInt(p.TotalMembershipUgnot, 10))
+	b.WriteString(`,"followerCount":` + strconv.Itoa(p.FollowerCount))
+	b.WriteString(`,"memberCount":` + strconv.Itoa(p.MemberCount))
+	b.WriteString(`,"pinnedPostId":` + strconv.FormatUint(p.PinnedPostID, 10))
+	b.WriteString(`,"membershipTitle":` + q(p.MembershipTitle))
+	b.WriteString(`,"membershipPriceUgnot":` + strconv.FormatInt(p.MembershipPriceUgnot, 10))
+	b.WriteString(`,"membershipDurationDays":` + strconv.FormatInt(p.MembershipDurationDays, 10))
 	b.WriteString(`,"links":[`)
 	for i, l := range p.Links {
 		if i > 0 {
@@ -95,6 +103,10 @@ func postJSON(p *Post, includeBody bool) string {
 	b.WriteString(`,"readingMinutes":` + strconv.Itoa(p.ReadingMinutes))
 	b.WriteString(`,"priceUgnot":` + strconv.FormatInt(p.PriceUgnot, 10))
 	b.WriteString(`,"maxSupply":` + strconv.FormatInt(p.MaxSupply, 10))
+	b.WriteString(`,"maxPerWallet":` + strconv.FormatInt(p.MaxPerWallet, 10))
+	b.WriteString(`,"collectUntilUnix":` + strconv.FormatInt(p.CollectUntilUnix, 10))
+	b.WriteString(`,"collectClosed":` + strconv.FormatBool(p.CollectClosed))
+	b.WriteString(`,"memberFreeCollect":` + strconv.FormatBool(p.MemberFreeCollect))
 	b.WriteString(`,"mintedCount":` + strconv.FormatInt(p.MintedCount, 10))
 	b.WriteString(`,"totalEarnedUgnot":` + strconv.FormatInt(p.TotalEarnedUgnot, 10))
 	b.WriteString(`,"citationEarnedUgnot":` + strconv.FormatInt(p.CitationEarnedUgnot, 10))
@@ -107,8 +119,27 @@ func postJSON(p *Post, includeBody bool) string {
 	b.WriteString(`,"version":` + strconv.Itoa(p.Version))
 	b.WriteString(`,"contentHash":` + q(p.ContentHash))
 	b.WriteString(`,"chainHash":` + q(p.ChainHash))
+	if includeBody {
+		b.WriteString(`,"revisions":[`)
+		for i, rev := range p.Revisions {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			b.WriteString(`{"version":` + strconv.Itoa(rev.Version) +
+				`,"title":` + q(rev.Title) +
+				`,"summary":` + q(rev.Summary) +
+				`,"contentHash":` + q(rev.ContentHash) +
+				`,"chainHash":` + q(rev.ChainHash) +
+				`,"updatedHeight":` + strconv.FormatInt(rev.UpdatedHeight, 10) +
+				`,"updatedUnix":` + strconv.FormatInt(rev.UpdatedUnix, 10) + `}`)
+		}
+		b.WriteByte(']')
+	}
 	b.WriteString(`,"createdHeight":` + strconv.FormatInt(p.CreatedHeight, 10))
 	b.WriteString(`,"createdUnix":` + strconv.FormatInt(p.CreatedUnix, 10))
+	b.WriteString(`,"coverUrl":` + q(p.CoverURL))
+	b.WriteString(`,"seriesSlug":` + q(p.SeriesSlug))
+	b.WriteString(`,"pinnedNoteId":` + strconv.FormatUint(p.PinnedNoteID, 10))
 	b.WriteByte('}')
 	return b.String()
 }
@@ -163,8 +194,10 @@ func noteJSON(n *Note) string {
 	var b strings.Builder
 	b.WriteString(`{"id":` + strconv.FormatUint(n.ID, 10))
 	b.WriteString(`,"postId":` + strconv.FormatUint(n.PostID, 10))
+	b.WriteString(`,"parentNoteId":` + strconv.FormatUint(n.ParentNoteID, 10))
 	b.WriteString(`,"author":` + q(n.Author.String()))
 	b.WriteString(`,"authorHandle":` + q(n.AuthorHandle))
+	b.WriteString(`,"quote":` + q(n.Quote))
 	b.WriteString(`,"body":` + q(n.Body))
 	b.WriteString(`,"createdHeight":` + strconv.FormatInt(n.CreatedHeight, 10))
 	b.WriteString(`,"createdUnix":` + strconv.FormatInt(n.CreatedUnix, 10))
@@ -335,4 +368,154 @@ func VerifyEditionJSON(tokenID uint64) string {
 		`,"currentHash":` + q(post.ContentHash) +
 		`,"chainHash":` + q(ed.ChainHash) +
 		`,"citedPostIds":` + uint64SliceJSON(post.CitedPostIDs) + `}`
+}
+
+func GetFollowingHandlesJSON(followerAddr string) string {
+	handles := getFollowingHandles(strings.TrimSpace(followerAddr))
+	var b strings.Builder
+	b.WriteByte('[')
+	for i, h := range handles {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(q(h))
+	}
+	b.WriteByte(']')
+	return b.String()
+}
+
+func GetPostCollectorsJSON(postID uint64) string {
+	post, ok := getPost(postID)
+	if !ok {
+		return "[]"
+	}
+	var b strings.Builder
+	b.WriteByte('[')
+	wrote := 0
+	for i := len(post.EditionIDs) - 1; i >= 0; i-- {
+		ed, ok2 := getEdition(post.EditionIDs[i])
+		if !ok2 {
+			continue
+		}
+		if wrote > 0 {
+			b.WriteByte(',')
+		}
+		wrote++
+		cHandle, _ := getHandleByOwner(ed.Collector.String())
+		b.WriteString(`{"tokenId":` + strconv.FormatUint(ed.TokenID, 10) +
+			`,"serial":` + strconv.FormatInt(ed.Serial, 10) +
+			`,"collector":` + q(ed.Collector.String()) +
+			`,"collectorHandle":` + q(cHandle) +
+			`,"minter":` + q(ed.Minter.String()) +
+			`,"paidUgnot":` + strconv.FormatInt(ed.PaidUgnot, 10) +
+			`,"version":` + strconv.Itoa(ed.Version) +
+			`,"mintedHeight":` + strconv.FormatInt(ed.MintedHeight, 10) +
+			`,"mintedUnix":` + strconv.FormatInt(ed.MintedUnix, 10) + `}`)
+	}
+	b.WriteByte(']')
+	return b.String()
+}
+
+
+func seriesJSON(s *Series) string {
+	var b strings.Builder
+	b.WriteString(`{"id":` + strconv.FormatUint(s.ID, 10))
+	b.WriteString(`,"slug":` + q(s.Slug))
+	b.WriteString(`,"title":` + q(s.Title))
+	b.WriteString(`,"description":` + q(s.Description))
+	b.WriteString(`,"authorAddr":` + q(s.AuthorAddr.String()))
+	b.WriteString(`,"authorHandle":` + q(s.AuthorHandle))
+	b.WriteString(`,"postIds":` + uint64SliceJSON(s.PostIDs))
+	b.WriteString(`,"createdUnix":` + strconv.FormatInt(s.CreatedUnix, 10))
+	b.WriteByte('}')
+	return b.String()
+}
+
+func ListSeriesJSON(authorHandle string, limit, offset int) string {
+	authorFilter := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(authorHandle, "@")))
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	if offset < 0 {
+		offset = 0
+	}
+
+	all := getAllSeriesOrdered()
+	var filtered []*Series
+	for i := len(all) - 1; i >= 0; i-- {
+		s := all[i]
+		if authorFilter != "" && s.AuthorHandle != authorFilter {
+			continue
+		}
+		filtered = append(filtered, s)
+	}
+
+	var b strings.Builder
+	b.WriteByte('[')
+	wrote := 0
+	for i := offset; i < len(filtered) && wrote < limit; i++ {
+		if wrote > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(seriesJSON(filtered[i]))
+		wrote++
+	}
+	b.WriteByte(']')
+	return b.String()
+}
+
+func GetSeriesJSON(slug string) string {
+	clean := strings.ToLower(strings.TrimSpace(slug))
+	s, ok := getSeries(clean)
+	if !ok {
+		return "null"
+	}
+	return seriesJSON(s)
+}
+
+
+func GetCreatorMembersJSON(handle string) string {
+	clean := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(handle, "@")))
+	members := getMembersForHandle(clean)
+	now := time.Now().Unix()
+	var b strings.Builder
+	b.WriteByte('[')
+	wrote := 0
+	for _, m := range members {
+		if m.ExpiresUnix <= now {
+			continue
+		}
+		if wrote > 0 {
+			b.WriteByte(',')
+		}
+		wrote++
+		mHandle := m.MemberHandle
+		if h, ok := getHandleByOwner(m.Member.String()); ok && h != "" {
+			mHandle = h
+		}
+		b.WriteString(`{"handle":` + q(m.Handle) +
+			`,"member":` + q(m.Member.String()) +
+			`,"memberHandle":` + q(mHandle) +
+			`,"expiresUnix":` + strconv.FormatInt(m.ExpiresUnix, 10) +
+			`,"paidUgnot":` + strconv.FormatInt(m.PaidUgnot, 10) +
+			`,"joinedUnix":` + strconv.FormatInt(m.JoinedUnix, 10) + `}`)
+	}
+	b.WriteByte(']')
+	return b.String()
+}
+
+func GetFollowersJSON(handle string) string {
+	clean := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(handle, "@")))
+	addrs := getFollowersForHandle(clean)
+	var b strings.Builder
+	b.WriteByte('[')
+	for i, addr := range addrs {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		fHandle, _ := getHandleByOwner(addr)
+		b.WriteString(`{"addr":` + q(addr) + `,"handle":` + q(fHandle) + `}`)
+	}
+	b.WriteByte(']')
+	return b.String()
 }

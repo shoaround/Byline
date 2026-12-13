@@ -492,3 +492,239 @@ func TestStrictGRC721StringIDsAndJSONMetadataURI(cur realm, t *testing.T) {
 		t.Fatalf("SafeTransferFrom failed")
 	}
 }
+
+func TestCollectLimitsPerWalletAndTimedWindow(cur realm, t *testing.T) {
+	resetState()
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	RegisterProfile(cross(cur), "clara", "Clara", "Bio", "")
+	p1 := PublishPostWithOptions(cross(cur), "limited-drop", "Limited Drop", "Sum", "Body", "art", 0, 10, 1, 0, "", 0, "", 0)
+
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(bobAddr))
+	tid := CollectPost(cross(cur), p1, "")
+	if GetWalletMintedCount(p1, bobAddr.String()) != 1 {
+		t.Fatalf("expected wallet minted count 1")
+	}
+
+	// Anti-bypass: transferring or burning does not reset lifetime per-wallet mint count
+	BurnEdition(cross(cur), tid)
+	if GetWalletMintedCount(p1, bobAddr.String()) != 1 {
+		t.Fatalf("burn must not reset lifetime wallet minted count")
+	}
+
+	if r := revive(func() { CollectPost(cross(cur), p1, "") }); r == nil {
+		t.Fatalf("expected per-wallet collect limit panic")
+	}
+
+	// Author raises limit to 2 -> bob can collect 1 more, then CloseCollecting stops further mints
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	SetCollectLimits(cross(cur), p1, 2, 0)
+	testing.SetRealm(testing.NewUserRealm(bobAddr))
+	CollectPost(cross(cur), p1, "")
+	if GetWalletMintedCount(p1, bobAddr.String()) != 2 {
+		t.Fatalf("expected wallet minted count 2 after limit raise")
+	}
+
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	CloseCollecting(cross(cur), p1)
+	testing.SetRealm(testing.NewUserRealm(carolAddr))
+	if r := revive(func() { CollectPost(cross(cur), p1, "") }); r == nil {
+		t.Fatalf("expected CloseCollecting to block further mints")
+	}
+}
+
+func TestCollectPostForGiftAndMultiQuantity(cur realm, t *testing.T) {
+	resetState()
+	hubAddr := v3HubAddr()
+
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	RegisterProfile(cross(cur), "clara", "Clara", "Bio", "")
+	p1 := PublishPostWithOptions(cross(cur), "giftable", "Giftable", "Sum", "Body", "art", 500_000, 10, 3, 0, "", 0, "", 0)
+
+	testing.SetRealm(testing.NewUserRealm(carolAddr))
+	RegisterProfile(cross(cur), "carol", "Carol", "Reader", "")
+
+	// bob buys 2 copies gifted to @carol with 1,200,000 ugnot sent (200,000 excess refunded)
+	testing.IssueCoins(bobAddr, chain.NewCoins(chain.NewCoin(DefaultDenom, 1_200_000)))
+	testing.SetOriginSend(chain.NewCoins(chain.NewCoin(DefaultDenom, 1_200_000)))
+	testing.SetRealm(testing.NewUserRealm(bobAddr))
+	b := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	b.SendCoins(bobAddr, hubAddr, chain.NewCoins(chain.NewCoin(DefaultDenom, 1_200_000)))
+
+	aliceBefore := b.GetCoin(aliceAddr, DefaultDenom)
+	bobBefore := b.GetCoin(bobAddr, DefaultDenom)
+
+	lastTid := CollectPostFor(cross(cur), p1, "@carol", 2, "")
+	if lastTid != 2 || BalanceOf(carolAddr) != 2 || BalanceOf(bobAddr) != 0 {
+		t.Fatalf("gift multi-collect ownership mismatch: tid=%d carol=%d bob=%d", lastTid, BalanceOf(carolAddr), BalanceOf(bobAddr))
+	}
+	if b.GetCoin(aliceAddr, DefaultDenom)-aliceBefore != 1_000_000 {
+		t.Fatalf("author payout mismatch")
+	}
+	if b.GetCoin(bobAddr, DefaultDenom)-bobBefore != 200_000 {
+		t.Fatalf("excess refund mismatch")
+	}
+	if b.GetCoin(hubAddr, DefaultDenom) != 0 {
+		t.Fatalf("hub must hold 0 custody")
+	}
+	if GetWalletMintedCount(p1, bobAddr.String()) != 2 {
+		t.Fatalf("minter bob should record 2 minted")
+	}
+}
+
+func TestFollowUnfollowAndCollectorsRoster(cur realm, t *testing.T) {
+	resetState()
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	RegisterProfile(cross(cur), "clara", "Clara", "Bio", "")
+	p1 := PublishPost(cross(cur), "roster-essay", "Roster Essay", "Sum", "Body v1", "art", 0, 10, "", 0)
+	UpdatePost(cross(cur), p1, "Roster Essay v2", "Sum", "Body v2")
+
+	testing.SetRealm(testing.NewUserRealm(bobAddr))
+	FollowCreator(cross(cur), "clara")
+	if !IsFollowing(bobAddr.String(), "clara") {
+		t.Fatalf("expected IsFollowing=true")
+	}
+	if !strings.Contains(GetFollowingHandlesJSON(bobAddr.String()), `"clara"`) {
+		t.Fatalf("expected clara in GetFollowingHandlesJSON")
+	}
+	pProf, _ := getProfile("clara")
+	if pProf.FollowerCount != 1 {
+		t.Fatalf("expected followerCount 1, got %d", pProf.FollowerCount)
+	}
+
+	testing.SetOriginSend(nil)
+	CollectPost(cross(cur), p1, "")
+	roster := GetPostCollectorsJSON(p1)
+	if !strings.Contains(roster, bobAddr.String()) {
+		t.Fatalf("expected bob in GetPostCollectorsJSON: %s", roster)
+	}
+	postJson := GetPostJSON(p1)
+	if !strings.Contains(postJson, `"revisions":[`) || !strings.Contains(postJson, `"version":2`) {
+		t.Fatalf("expected revisions array in GetPostJSON: %s", postJson)
+	}
+
+	UnfollowCreator(cross(cur), "clara")
+	if IsFollowing(bobAddr.String(), "clara") || pProf.FollowerCount != 0 {
+		t.Fatalf("unfollow failed")
+	}
+}
+
+
+func TestSeriesThreadedNotesPinAndCoverURL(cur realm, t *testing.T) {
+	resetState()
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	RegisterProfile(cross(cur), "clara", "Clara", "Bio", "")
+	p1 := PublishPost(cross(cur), "part-one", "Part One", "Sum", "Chapter 1 body.", "essay", 0, 10, "", 0)
+	p2 := PublishPost(cross(cur), "part-two", "Part Two", "Sum", "Chapter 2 body.", "essay", 0, 10, "", 0)
+
+	// Cover URL must be https://
+	if r := revive(func() { SetPostCover(cross(cur), p1, "http://insecure.example/cover.png") }); r == nil {
+		t.Fatalf("expected non-https cover URL to panic")
+	}
+	SetPostCover(cross(cur), p1, "https://images.unsplash.com/photo-1500000000000?w=1200")
+
+	// Series creation & chapter ordering
+	sid := CreateSeries(cross(cur), "gno-architecture", "Gno Architecture", "Deep dive series.")
+	if sid != 1 {
+		t.Fatalf("expected series id 1, got %d", sid)
+	}
+	AddPostToSeries(cross(cur), "gno-architecture", p1)
+	AddPostToSeries(cross(cur), "gno-architecture", p2)
+
+	seriesList := ListSeriesJSON("clara", 10, 0)
+	if !strings.Contains(seriesList, `"slug":"gno-architecture"`) || !strings.Contains(seriesList, `"postIds":[1,2]`) {
+		t.Fatalf("unexpected ListSeriesJSON: %s", seriesList)
+	}
+	if !strings.Contains(GetSeriesJSON("gno-architecture"), `"title":"Gno Architecture"`) {
+		t.Fatalf("unexpected GetSeriesJSON")
+	}
+
+	// Bob collects p1, posts a note, Alice replies and pins it
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(bobAddr))
+	CollectPost(cross(cur), p1, "")
+	n1 := PostNote(cross(cur), p1, "Great opening chapter!")
+
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	n2 := ReplyNote(cross(cur), p1, n1, "Thank you for reading!")
+	if n2 != 2 {
+		t.Fatalf("expected reply note id 2, got %d", n2)
+	}
+	PinNote(cross(cur), p1, n1)
+
+	notesJSON := GetPostNotesJSON(p1)
+	if !strings.Contains(notesJSON, `"parentNoteId":1`) || !strings.Contains(notesJSON, `"id":2`) {
+		t.Fatalf("expected threaded reply in GetPostNotesJSON: %s", notesJSON)
+	}
+	postJSONStr := GetPostJSON(p1)
+	if !strings.Contains(postJSONStr, `"pinnedNoteId":1`) ||
+		!strings.Contains(postJSONStr, `"seriesSlug":"gno-architecture"`) ||
+		!strings.Contains(postJSONStr, `"coverUrl":"https://images.unsplash.com/photo-1500000000000?w=1200"`) {
+		t.Fatalf("expected pinnedNoteId, seriesSlug, coverUrl in GetPostJSON: %s", postJSONStr)
+	}
+}
+
+
+func TestMembershipsMemberFreeCollectQuoteNoteAndPinPost(cur realm, t *testing.T) {
+	resetState()
+	hubAddr := v3HubAddr()
+
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	RegisterProfile(cross(cur), "clara", "Clara", "Bio", "")
+	p1 := PublishPost(cross(cur), "patron-essay", "Patron Essay", "Initial sum", "Body v1.", "essay", 1_000_000, 10, "", 0)
+	UpdatePost(cross(cur), p1, "Patron Essay v2", "Updated sum", "Body v2.")
+	SetMemberFreeCollect(cross(cur), p1, true)
+	PinPost(cross(cur), p1)
+	ConfigureMembership(cross(cur), "Founding Patron", 2_000_000, 30)
+
+	// Bob subscribes with 2,500,000 ugnot -> 2,000,000 to Alice, 500,000 refunded, 0 custody
+	testing.IssueCoins(bobAddr, chain.NewCoins(chain.NewCoin(DefaultDenom, 2_500_000)))
+	testing.SetOriginSend(chain.NewCoins(chain.NewCoin(DefaultDenom, 2_500_000)))
+	testing.SetRealm(testing.NewUserRealm(bobAddr))
+	b := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	b.SendCoins(bobAddr, hubAddr, chain.NewCoins(chain.NewCoin(DefaultDenom, 2_500_000)))
+
+	aliceBefore := b.GetCoin(aliceAddr, DefaultDenom)
+	bobBefore := b.GetCoin(bobAddr, DefaultDenom)
+	SubscribeCreator(cross(cur), "clara")
+
+	if !IsActiveMember(bobAddr, "clara") {
+		t.Fatalf("expected bob to be active member")
+	}
+	if b.GetCoin(aliceAddr, DefaultDenom)-aliceBefore != 2_000_000 {
+		t.Fatalf("expected 2,000,000 ugnot membership payout to Alice")
+	}
+	if b.GetCoin(bobAddr, DefaultDenom)-bobBefore != 500_000 {
+		t.Fatalf("expected 500,000 ugnot excess refund to Bob")
+	}
+	if b.GetCoin(hubAddr, DefaultDenom) != 0 {
+		t.Fatalf("expected 0 hub custody")
+	}
+
+	// Bob collects p1 for free because MemberFreeCollect is enabled
+	testing.SetOriginSend(nil)
+	tid := CollectPost(cross(cur), p1, "")
+	if tid != 1 || BalanceOf(bobAddr) != 1 {
+		t.Fatalf("expected free member collect to mint edition #1")
+	}
+
+	// Bob posts a quote-anchored margin note
+	nid := PostNoteWithQuote(cross(cur), p1, "Body v2.", "Crisp quote-anchored insight.")
+	if nid != 1 {
+		t.Fatalf("expected note id 1")
+	}
+	if !strings.Contains(GetPostNotesJSON(p1), `"quote":"Crisp quote-anchored insight."`) &&
+		!strings.Contains(GetPostNotesJSON(p1), `"quote":"Body v2."`) {
+		t.Fatalf("expected quote in GetPostNotesJSON: %s", GetPostNotesJSON(p1))
+	}
+	if !strings.Contains(GetCreatorMembersJSON("clara"), bobAddr.String()) {
+		t.Fatalf("expected bob in GetCreatorMembersJSON")
+	}
+	if !strings.Contains(GetProfileJSON("clara"), `"pinnedPostId":1`) ||
+		!strings.Contains(GetProfileJSON("clara"), `"memberCount":1`) {
+		t.Fatalf("expected pinnedPostId & memberCount in GetProfileJSON: %s", GetProfileJSON("clara"))
+	}
+	if !strings.Contains(GetPostJSON(p1), `"title":"Patron Essay v2"`) {
+		t.Fatalf("expected revision title in GetPostJSON")
+	}
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @byline/mcp: Zero-dependency Model Context Protocol (MCP) stdio server
- * exposing 9 live Gno.land Byline v4 tools to AI agents.
+ * exposing 12 live Gno.land Byline v4 tools to AI agents.
  */
 import readline from "node:readline";
 import { pathToFileURL } from "node:url";
@@ -70,6 +70,32 @@ export const TOOLS = [
     description: "List escrowed research bounties and submissions from r/byline/v4/bounties.",
     inputSchema: { type: "object", properties: {} },
   },
+  {
+    name: "byline_list_series",
+    description: "List multi-part editorial series on Byline v4 (optionally filtered by authorHandle).",
+    inputSchema: {
+      type: "object",
+      properties: { authorHandle: { type: "string", description: "Optional creator handle without @" } },
+    },
+  },
+  {
+    name: "byline_get_creator_rss",
+    description: "Generate a valid RSS 2.0 XML feed for any creator hub on Byline v4.",
+    inputSchema: {
+      type: "object",
+      properties: { handle: { type: "string", description: "Creator handle without @" } },
+      required: ["handle"],
+    },
+  },
+  {
+    name: "byline_get_post_collectors",
+    description: "Fetch the on-chain collector roster for an article by postId.",
+    inputSchema: {
+      type: "object",
+      properties: { postId: { type: "number", description: "Numeric post ID" } },
+      required: ["postId"],
+    },
+  },
 ];
 
 export async function handleToolCall(name, args = {}) {
@@ -86,11 +112,13 @@ export async function handleToolCall(name, args = {}) {
       return { post, notes };
     }
     case "byline_get_creator": {
-      const [profile, tips] = await Promise.all([
+      const [profile, tips, members, followers] = await Promise.all([
         client.getProfile(args.handle),
         client.getCreatorTips(args.handle),
+        client.getCreatorMembers(args.handle).catch(() => []),
+        client.getFollowers(args.handle).catch(() => []),
       ]);
-      return { profile, tips };
+      return { profile, tips, members, followers };
     }
     case "byline_verify_edition":
       return client.verifyEdition(args.tokenId);
@@ -104,11 +132,14 @@ export async function handleToolCall(name, args = {}) {
     case "byline_list_perks":
       return client.listPerks();
     case "byline_list_market": {
-      const [stats, listings] = await Promise.all([
+      const [stats, listings, offers, postOffers, saleHistory] = await Promise.all([
         client.getMarketStats(),
         client.listMarketListings(),
+        client.listMarketOffers(0).catch(() => []),
+        client.listPostOffers(0).catch(() => []),
+        client.listSaleHistory(0, 30).catch(() => []),
       ]);
-      return { stats, listings };
+      return { stats, listings, offers, postOffers, saleHistory };
     }
     case "byline_list_bounties": {
       const [stats, bounties] = await Promise.all([
@@ -117,6 +148,14 @@ export async function handleToolCall(name, args = {}) {
       ]);
       return { stats, bounties };
     }
+    case "byline_list_series":
+      return client.listSeries(args.authorHandle || "", 50, 0);
+    case "byline_get_creator_rss": {
+      const detail = await client.getCreator(args.handle);
+      return client.buildRssXml(detail.profile, detail.posts || []);
+    }
+    case "byline_get_post_collectors":
+      return client.getPostCollectors(args.postId);
     default:
       throw new Error(`Unknown tool: ${name}`);
   }
@@ -144,7 +183,7 @@ export async function handleRpcMessage(msg) {
       jsonrpc: "2.0",
       id,
       result: {
-        content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
+        content: [{ type: "text", text: typeof data === "string" ? data : JSON.stringify(data, null, 2) }],
       },
     };
   }

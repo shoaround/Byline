@@ -36,7 +36,7 @@ async function deployPkg(wallet, name, pkgPath, dir) {
     TransactionEndpoint.BROADCAST_TX_COMMIT,
     undefined,
     new Map([["ugnot", 50_000_000]]),
-    { gas_wanted: 150_000_000n, gas_fee: "10000000ugnot" }
+    { gas_wanted: 200_000_000n, gas_fee: "10000000ugnot" }
   );
   const err = res?.check_tx?.ResponseBase?.Error || res?.deliver_tx?.ResponseBase?.Error;
   if (err) throw new Error(`Deploy ${pkgPath} failed: ${JSON.stringify(err)}`);

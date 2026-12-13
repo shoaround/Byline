@@ -49,15 +49,23 @@ async function createWalletContext(browser, walletAddr, viewport = { width: 1440
         const expr = Buffer.from(m[1], "hex").toString("utf8");
         if (expr.includes("GetStatsJSON")) return reply(JSON.stringify({ creators: 2, posts: 3, editions: 4, tips: 1, notes: 1, totalVolumeUgnot: 4700000 }));
         if (expr.includes("ListCreatorsJSON")) return reply(JSON.stringify(mockCreators));
-        if (expr.includes("ListPostsJSON")) return reply(JSON.stringify(mockPosts));
-        if (expr.includes('GetProfileJSON("clara")')) return reply(JSON.stringify(mockCreators[0]));
+        if (expr.includes("ListPostsJSON")) return reply(JSON.stringify(mockPosts.map((p, i) => (i === 0 ? { ...p, seriesSlug: "gno-architecture", pinnedNoteId: 10 } : i === 1 ? { ...p, seriesSlug: "gno-architecture" } : p))));
+        if (expr.includes('GetProfileJSON("clara")')) return reply(JSON.stringify({ ...mockCreators[0], pinnedPostId: 1, membershipTitle: "Patron Pass", membershipPriceUgnot: 2000000, membershipDurationDays: 30, memberCount: 1, totalMembershipUgnot: 2000000 }));
         if (expr.includes('GetProfileJSON("marcus")')) return reply(JSON.stringify(mockCreators[1]));
+        if (expr.includes("GetCreatorMembersJSON")) return reply(JSON.stringify([{ handle: "clara", member: "g1member000000000000000000000000000000000", memberHandle: "patron", expiresUnix: 1999999999, paidUgnot: 2000000, joinedUnix: 1733000000 }]));
+        if (expr.includes("GetFollowersJSON")) return reply(JSON.stringify([{ addr: WALLET_B, handle: "marcus" }]));
         if (expr.includes('GetCreatorPostsJSON("clara")')) return reply(JSON.stringify([mockPosts[0], mockPosts[2]]));
         if (expr.includes('GetCreatorPostsJSON("marcus")')) return reply(JSON.stringify([mockPosts[1]]));
         if (expr.includes("GetCreatorTipsJSON")) return reply("[]");
-        if (expr.includes("GetPostJSON(1)")) return reply(JSON.stringify(mockPosts[0]));
-        if (expr.includes("GetPostJSON(2)")) return reply(JSON.stringify(mockPosts[1]));
+        if (expr.includes("GetPostJSON(1)")) return reply(JSON.stringify({ ...mockPosts[0], seriesSlug: "gno-architecture", pinnedNoteId: 10 }));
+        if (expr.includes("GetPostJSON(2)")) return reply(JSON.stringify({ ...mockPosts[1], seriesSlug: "gno-architecture" }));
         if (expr.includes("GetPostJSON(3)")) return reply(JSON.stringify(mockPosts[2]));
+        if (expr.includes("ListSeriesJSON")) return reply(JSON.stringify([{ id: 1, slug: "gno-architecture", title: "Gno Architecture", description: "Multi-part series.", authorAddr: WALLET_A, authorHandle: "clara", postIds: [1, 2], createdUnix: 1733000000 }]));
+        if (expr.includes("GetSeriesJSON")) return reply(JSON.stringify({ id: 1, slug: "gno-architecture", title: "Gno Architecture", description: "Multi-part series.", authorAddr: WALLET_A, authorHandle: "clara", postIds: [1, 2], createdUnix: 1733000000 }));
+        if (expr.includes("GetPostNotesJSON(1)")) return reply(JSON.stringify([
+          { id: 11, postId: 1, parentNoteId: 10, author: WALLET_A, authorHandle: "clara", body: "Thanks for the deep read.", createdHeight: 1655860, createdUnix: 1733000200 },
+          { id: 10, postId: 1, parentNoteId: 0, author: WALLET_B, authorHandle: "marcus", body: "Pinned insight on Gno determinism.", createdHeight: 1655855, createdUnix: 1733000100 },
+        ]));
         if (expr.includes("GetPostNotesJSON")) return reply("[]");
         if (expr.includes(`GetCollectorEditionsJSON("${WALLET_A}")`)) return reply(JSON.stringify(mockEditions));
         if (expr.includes("GetCollectorEditionsJSON")) return reply("[]");
@@ -65,10 +73,23 @@ async function createWalletContext(browser, walletAddr, viewport = { width: 1440
         if (expr.includes("GetIssuesJSON")) return reply(JSON.stringify([{ id: 1, pubSlug: "byline-quarterly", number: 1, title: "Issue #1", priceUgnot: 1000000, collectedCount: 1, postIds: [1, 2] }]));
         if (expr.includes("GetPerksJSON")) return reply(JSON.stringify([{ id: 1, creator: "clara", postId: 1, title: "Collector Salon", description: "Private Q&A", claimCount: 1 }]));
         if (expr.includes("GetListingsJSON")) return reply(JSON.stringify([{ tokenId: 9, postId: 2, serial: 1, postTitle: "Citation Royalty DAGs", authorHandle: "marcus", seller: "g1akeqsvhucjt8gf5yupyzjxsjd29wv8fayng37c", priceUgnot: 2500000, royaltyBps: 1000, listedHeight: 1655800 }]));
-        if (expr.includes("GetMarketStatsJSON")) return reply(JSON.stringify({ activeListings: 1, totalSales: 2, totalVolumeUgnot: 5000000, totalRoyaltiesUgnot: 500000, royaltyBps: 1000, marketAddr: "g1market00000000000000000000000000000000" }));
+        if (expr.includes("GetOffersJSON")) return reply(JSON.stringify([{ id: 1, tokenId: 1, postId: 1, serial: 1, postTitle: "Why Permanent Publishing Matters", authorHandle: "clara", bidder: WALLET_B, priceUgnot: 2000000, createdHeight: 1655850 }]));
+        if (expr.includes("GetPostOffersJSON")) return reply(JSON.stringify([{ id: 1, postId: 1, postTitle: "Why Permanent Publishing Matters", authorHandle: "clara", bidder: WALLET_B, priceUgnot: 1800000, createdHeight: 1655855 }]));
+        if (expr.includes("GetSaleHistoryJSON")) return reply(JSON.stringify([{ id: 1, tokenId: 1, postId: 1, serial: 1, postTitle: "Why Permanent Publishing Matters", authorHandle: "clara", seller: WALLET_B, buyer: WALLET_A, priceUgnot: 2000000, royaltyUgnot: 200000, kind: "listing", height: 1655840, unix: 1733000300 }]));
+        if (expr.includes("VerifyEditionJSON")) return reply(JSON.stringify({ valid: true, tokenId: 1, postId: 1, owner: WALLET_A, minter: WALLET_A, mintedVersion: 1, latestVersion: 1, mintedHash: "abc123", currentHash: "abc123", chainHash: "def456", citedPostIds: [] }));
+        if (expr.includes("GetMarketStatsJSON")) return reply(JSON.stringify({ activeListings: 1, activeOffers: 1, activePostOffers: 1, totalSales: 2, totalVolumeUgnot: 5000000, totalRoyaltiesUgnot: 500000, royaltyBps: 1000, marketAddr: "g1market00000000000000000000000000000000" }));
         if (expr.includes("GetMarketAddress")) return reply("g1market00000000000000000000000000000000");
         if (expr.includes("GetBountiesJSON")) return reply(JSON.stringify([{ id: 1, sponsor: WALLET_A, title: "AVL Gas Analysis", brief: "Compare AVL vs Go map gas.", tagsCsv: "avl,gnovm", rewardUgnot: 3000000, status: "open", winnerPostId: 0, winnerAddr: "", createdHeight: 1655810, submissions: [{ postId: 2, title: "Citation Royalty DAGs", authorHandle: "marcus" }] }]));
         if (expr.includes("GetBountyStatsJSON")) return reply(JSON.stringify({ totalBounties: 1, openBounties: 1, totalEscrowedUgnot: 3000000, totalAwardedUgnot: 0 }));
+        if (expr.includes("GetFollowingHandlesJSON")) return reply('["marcus"]');
+        if (expr.includes("GetWalletMintedCount")) {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ result: { response: { ResponseBase: { Data: Buffer.from("(0 int64)").toString("base64") } } } }),
+          });
+        }
+        if (expr.includes("GetPostCollectorsJSON")) return reply(JSON.stringify([{ tokenId: 1, serial: 1, collector: WALLET_A, collectorHandle: "clara", minter: WALLET_A, paidUgnot: 1500000, version: 1, mintedHeight: 1655639, mintedUnix: 1733000000 }]));
         if (expr.includes("GetEditionSVG")) return reply('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520"><rect width="400" height="520" fill="#111"/></svg>');
         if (expr.includes("TokenURIOf") || expr.includes("TokenURI")) {
           const meta = JSON.stringify({
@@ -288,7 +309,7 @@ async function run() {
       await pageA.getByRole("button", { name: "Publish", exact: true }).click();
 
       // Set Co-Author Split % to 20 and Co-Author Address to WALLET_B
-      const coAuthorPctInput = pageA.locator('form input[type="number"]').nth(2);
+      const coAuthorPctInput = pageA.locator('form input[type="number"]').nth(3);
       await coAuthorPctInput.fill("20");
       await pageA.getByPlaceholder("g1...").fill(WALLET_B);
 
@@ -609,7 +630,7 @@ async function run() {
       { label: "Tablet (768x1024)", width: 768, height: 1024 },
       { label: "Mobile (390x844)", width: 390, height: 844 },
     ];
-    const routes = ["/", "/explore", "/market", "/bounties", "/graph", "/press", "/@clara", "/@clara/permanent-essays", "/collection", "/stories", "/studio", "/docs"];
+    const routes = ["/", "/explore", "/market", "/bounties", "/press", "/@clara", "/@clara/permanent-essays", "/collection", "/stories", "/studio", "/docs"];
 
     for (const vp of viewports) {
       try {
@@ -670,7 +691,8 @@ async function run() {
       await pageR.waitForTimeout(250);
       assert.ok(await pageR.getByRole("button", { name: "Remove bookmark" }).first().isVisible(), "Button must switch to Saved");
 
-      // Open Collection -> Reading List tab -> verify saved article appears -> remove it
+      // Open Collection via wallet dropdown -> Reading List tab -> verify saved article appears -> remove it
+      await pageR.locator("header nav button").filter({ hasText: /^g1/ }).first().click();
       await pageR.getByRole("button", { name: "Collection" }).first().click();
       await pageR.waitForTimeout(500);
       await pageR.getByRole("button", { name: /Reading List \(1\)/i }).click();
@@ -793,7 +815,7 @@ async function run() {
       await pageM.getByRole("button", { name: /Approve & List/i }).click();
       await waitForTxSuccessAndClose(pageM, "Edition Listed!", "View Market");
       assert.equal((await getLastTx(pageM)).func, "ListEdition");
-      await pageM.getByRole("button", { name: /Buy Edition for/i }).first().click();
+      await pageM.getByRole("button", { name: /Buy for/i }).first().click();
       await waitForTxSuccessAndClose(pageM, "Edition Purchased!", "View Collection");
       assert.equal((await getLastTx(pageM)).func, "BuyEdition");
       await ctxM.close();
@@ -802,16 +824,19 @@ async function run() {
       fail("T21. Secondary Market", e);
     }
 
-    // T22: v4 Interactive Citation Graph (/graph)
+    // T22: Clean product navbar (no Graph/Collection) + In-Article Citation Graph
     try {
       const ctxG = await createWalletContext(browser, WALLET_A);
       const pageG = await ctxG.newPage();
-      await pageG.goto(`${BASE_URL}/graph`, { waitUntil: "networkidle" });
-      await pageG.locator('svg[aria-label="Byline Citation Royalty DAG"]').waitFor({ state: "visible", timeout: 5000 });
-      const gText = await pageG.locator("main").innerText();
-      assert.ok(gText.includes("Citation Royalty DAG") && gText.includes("Read Article"), "Graph view missing DAG or Read Article CTA");
+      await pageG.goto(`${BASE_URL}/@clara/two-hop-splits`, { waitUntil: "networkidle" });
+      const navText = await pageG.locator("header nav").innerText();
+      assert.ok(!navText.includes("Graph") && !navText.includes("Collection"), `Top navbar must not show Graph or Collection: ${navText}`);
+      const graphSvg = pageG.locator('svg[aria-label="Article Citation Graph"]');
+      await graphSvg.waitFor({ state: "visible", timeout: 5000 });
+      const svgText = await graphSvg.textContent();
+      assert.ok(svgText.includes("Hop-2") && svgText.includes("Hop-1") && svgText.includes("This Essay"), "In-article graph must display Hop-2, Hop-1, and This Essay columns");
       await ctxG.close();
-      pass("T22. v4 Interactive Citation Graph: /graph renders SVG DAG & article inspector");
+      pass("T22. Clean Navbar & In-Article Citation Graph: renders 2-hop DAG inside cited article");
     } catch (e) {
       fail("T22. Citation Graph", e);
     }
@@ -843,6 +868,161 @@ async function run() {
       pass("T23. v4 Research Bounties: CreateBounty, SubmitArticle & AwardBounty");
     } catch (e) {
       fail("T23. Research Bounties", e);
+    }
+
+    // T24: v4 Product Suite (Collect Limits, Gift+MultiQty, Follow+Feed, Revision History, Collector Roster+Close)
+    try {
+      const ctxP = await createWalletContext(browser, WALLET_A);
+      const pageP = await ctxP.newPage();
+      await pageP.addInitScript((addr) => {
+        localStorage.setItem("byline-wallet-connected", "1");
+        localStorage.setItem("byline-wallet-account", JSON.stringify({ address: addr, coins: "5000000ugnot", chainId: "onyx-1", status: "ACTIVE" }));
+      }, WALLET_A);
+
+      // 1. Follow / Following feed tab in Explore
+      await pageP.goto(`${BASE_URL}/explore`, { waitUntil: "networkidle" });
+      await pageP.getByRole("button", { name: /Following \(1\)/i }).click();
+      const followFeed = await pageP.locator("main").innerText();
+      assert.ok(followFeed.includes("Citation Royalty DAGs"), "Following feed must show followed creator's essay");
+
+      // 2. Creator Hub Follow / Following toggle
+      await pageP.goto(`${BASE_URL}/@marcus`, { waitUntil: "networkidle" });
+      await pageP.getByRole("button", { name: /^(Follow|Following)$/i }).click();
+      await pageP.waitForTimeout(250);
+      assert.ok(["FollowCreator", "UnfollowCreator"].includes((await getLastTx(pageP)).func));
+
+      // 3. Revision History modal in Article Reader
+      await pageP.goto(`${BASE_URL}/@clara/permanent-essays`, { waitUntil: "networkidle" });
+      await pageP.getByRole("button", { name: /History \(/i }).click();
+      await pageP.getByRole("heading", { name: "Revision History" }).waitFor({ state: "visible", timeout: 4000 });
+      await pageP.getByRole("button", { name: "Close revision history" }).click();
+
+      // 4. Gift + Multi-Quantity CollectPostFor
+      await pageP.getByRole("button", { name: /^Collect \(/i }).click();
+      await pageP.getByRole("button", { name: "Increase quantity" }).click();
+      await pageP.getByPlaceholder("@handle or g1...").fill("@marcus");
+      await pageP.getByRole("button", { name: /Gift 2 Editions to @marcus/i }).click();
+      await waitForTxSuccessAndClose(pageP, "Edition Collected!");
+      assert.equal((await getLastTx(pageP)).func, "CollectPostFor");
+
+      // 5. My Articles Analytics + Collector Roster + CloseCollecting
+      await pageP.goto(`${BASE_URL}/stories`, { waitUntil: "networkidle" });
+      const storiesText = await pageP.locator("main").innerText();
+      assert.ok(storiesText.includes("Primary Sales") && storiesText.includes("Citation Royalties"), "Writer analytics strip missing");
+      await pageP.getByRole("button", { name: "Collectors" }).first().click();
+      await pageP.getByRole("heading", { name: "Collector Roster" }).waitFor({ state: "visible", timeout: 4000 });
+      assert.ok(await pageP.getByRole("button", { name: /Export CSV/i }).isVisible(), "Export CSV button missing");
+      await pageP.getByRole("button", { name: "Close collector roster" }).click();
+      await pageP.getByRole("button", { name: "Close Collect" }).first().click();
+      await waitForTxSuccessAndClose(pageP, "Collecting Closed");
+      assert.equal((await getLastTx(pageP)).func, "CloseCollecting");
+
+      // 6. Studio publish with Max Per Wallet = 2 -> PublishPostWithOptions
+      await pageP.goto(`${BASE_URL}/studio`, { waitUntil: "networkidle" });
+      await pageP.getByPlaceholder("Title").fill("E2E Limited Drop");
+      await pageP.getByPlaceholder("Tell your story in one line...").fill("Testing per-wallet collect limit.");
+      const mdLimited = pageP.locator(".w-md-editor-text-input");
+      await mdLimited.click();
+      await mdLimited.fill("## Limited Drop\n\nMax 2 per wallet.");
+      await pageP.getByRole("button", { name: "Publish", exact: true }).click();
+      await pageP.locator('form input[type="number"]').nth(2).fill("2");
+      await pageP.getByRole("button", { name: /Publish & Mint Edition/i }).click();
+      await waitForTxSuccessAndClose(pageP, "Story Published!", "View My Articles");
+      assert.equal((await getLastTx(pageP)).func, "PublishPostWithOptions");
+
+      await ctxP.close();
+      pass("T24. v4 Product Suite: Collect Limits, Gift+MultiQty, Follow+Feed, Revision History, Roster & Close");
+    } catch (e) {
+      fail("T24. v4 Product Suite", e);
+    }
+
+    // T25: v4 Extended Product Suite (Explore Filters/Sort, Reader Typography, Series Nav, Threaded Notes + Pin, Market Offers, Activity Bell)
+    try {
+      const ctxE = await createWalletContext(browser, WALLET_A);
+      const pageE = await ctxE.newPage();
+      await pageE.addInitScript((addr) => {
+        localStorage.setItem("byline-wallet-connected", "1");
+        localStorage.setItem("byline-wallet-account", JSON.stringify({ address: addr, coins: "5000000ugnot", chainId: "onyx-1", status: "ACTIVE" }));
+      }, WALLET_A);
+      pageE.on("pageerror", (err) => pageErrors.push(`T25: ${err.message}`));
+
+      await pageE.goto(`${BASE_URL}/explore`, { waitUntil: "networkidle" });
+      await pageE.getByLabel("Sort essays").selectOption("collected");
+      await pageE.getByRole("button", { name: "Most Followers" }).click();
+
+      // Activity Bell in header
+      await pageE.getByLabel("Activity notifications").click();
+      await pageE.getByText("On-Chain Activity").waitFor({ state: "visible", timeout: 4000 });
+      await pageE.getByText(/Offer on Token #1/i).waitFor({ state: "visible", timeout: 4000 });
+
+      // Reader: Typography prefs + Series banner + Threaded Notes & Pin
+      await pageE.goto(`${BASE_URL}/p/1`, { waitUntil: "networkidle" });
+      await pageE.getByRole("button", { name: "L", exact: true }).click();
+      await pageE.getByRole("button", { name: "sans", exact: true }).click();
+      await pageE.getByRole("button", { name: "wide", exact: true }).click();
+      const savedPrefs = await pageE.evaluate(() => localStorage.getItem("byline-reader-prefs-v1"));
+      assert.ok(savedPrefs && savedPrefs.includes('"wide"'), "Reader typography prefs not persisted");
+
+      await pageE.getByText("Part 1 of 2").waitFor({ state: "visible", timeout: 4000 });
+      await pageE.getByText("Pinned insight on Gno determinism.").waitFor({ state: "visible", timeout: 4000 });
+      await pageE.getByText("Thanks for the deep read.").waitFor({ state: "visible", timeout: 4000 });
+      assert.ok(await pageE.getByRole("button", { name: /Unpin/i }).isVisible(), "Unpin button missing for author");
+
+      // Market: Active Offers + Accept Offer atomic batch (Approve + AcceptOffer)
+      await pageE.goto(`${BASE_URL}/market`, { waitUntil: "networkidle" });
+      await pageE.getByText("Active Offers (1)").waitFor({ state: "visible", timeout: 4000 });
+      await pageE.getByRole("button", { name: /Accept Offer/i }).first().click();
+      await waitForTxSuccessAndClose(pageE, "Offer Accepted!");
+      assert.equal((await getLastTx(pageE)).func, "AcceptOffer");
+
+      await ctxE.close();
+      pass("T25. v4 Extended Product Suite: Explore Sort, Reader Prefs, Series, Threaded Notes, Offers & Activity Bell");
+    } catch (e) {
+      fail("T25. v4 Extended Product Suite", e);
+    }
+
+    // T26: v4 Complete Product Suite (Command Palette, Focus Mode, In-Article Perk, Creator Hub Tabs, Collection Verify & Highlights, Market Floor Offers & Sale History, My Articles Revenue CSV)
+    try {
+      const ctxC = await createWalletContext(browser, WALLET_A);
+      const pageC = await ctxC.newPage();
+      await pageC.addInitScript((addr) => {
+        localStorage.setItem("byline-wallet-connected", "1");
+        localStorage.setItem("byline-wallet-account", JSON.stringify({ address: addr, coins: "5000000ugnot", chainId: "onyx-1", status: "ACTIVE" }));
+      }, WALLET_A);
+      pageC.on("pageerror", (err) => pageErrors.push(`T26: ${err.message}`));
+
+      await pageC.goto(`${BASE_URL}/explore`, { waitUntil: "networkidle" });
+      await pageC.getByLabel("Open command palette").click();
+      await pageC.getByPlaceholder(/Jump to articles/i).waitFor({ state: "visible", timeout: 4000 });
+      await pageC.getByLabel("Close command palette").click();
+
+      await pageC.goto(`${BASE_URL}/p/1`, { waitUntil: "networkidle" });
+      await pageC.getByText("Collector Perks (1)").waitFor({ state: "visible", timeout: 4000 });
+      await pageC.getByRole("button", { name: "Focus", exact: true }).click();
+      await pageC.getByRole("button", { name: "Focus", exact: true }).click();
+
+      await pageC.goto(`${BASE_URL}/@clara`, { waitUntil: "networkidle" });
+      await pageC.getByRole("button", { name: /Series \(/i }).click();
+      await pageC.getByRole("button", { name: /Collected \(/i }).click();
+      await pageC.getByRole("button", { name: /Co-Authored \(/i }).click();
+
+      await pageC.goto(`${BASE_URL}/collection`, { waitUntil: "networkidle" });
+      await pageC.getByRole("button", { name: /Verify Proof/i }).first().click();
+      await pageC.getByText("SHA-256 Chain Proof").waitFor({ state: "visible", timeout: 4000 });
+      await pageC.getByLabel("Close provenance modal").click();
+      await pageC.getByRole("button", { name: /Highlights \(/i }).click();
+
+      await pageC.goto(`${BASE_URL}/market`, { waitUntil: "networkidle" });
+      await pageC.getByText("Article-Wide Floor Offers (1)").waitFor({ state: "visible", timeout: 4000 });
+      await pageC.getByText("Recent Secondary Sales (1)").waitFor({ state: "visible", timeout: 4000 });
+
+      await pageC.goto(`${BASE_URL}/stories`, { waitUntil: "networkidle" });
+      assert.ok(await pageC.getByRole("button", { name: /Export Revenue CSV/i }).isVisible(), "Export Revenue CSV missing");
+
+      await ctxC.close();
+      pass("T26. v4 Complete Product Suite: Command Palette, Focus Mode, In-Article Perk, Hub Tabs, Verify Proof, Floor Offers & Revenue CSV");
+    } catch (e) {
+      fail("T26. v4 Complete Product Suite", e);
     }
 
     // T17: Zero uncaught page errors across ALL wallets, POVs & viewports

@@ -16,6 +16,7 @@ const (
 	ReferrerFeeBps     = 500  // 5% referral reward on paid edition collects
 	DefaultCitationBps = 1000 // Default 10% royalty shared across cited articles
 	MaxCitationBps     = 2000 // Max 20% royalty shared across cited articles
+	MaxCollectBatch    = 10   // Max editions minted in a single CollectPostFor call
 	BpsDenominator     = 10000
 	DefaultDenom       = "ugnot"
 )
@@ -29,6 +30,8 @@ type Link struct {
 // Revision records a hash-chained SHA-256 provenance snapshot of an article.
 type Revision struct {
 	Version       int
+	Title         string
+	Summary       string
 	ContentHash   string
 	ChainHash     string
 	UpdatedHeight int64
@@ -39,11 +42,35 @@ type Revision struct {
 type Note struct {
 	ID            uint64
 	PostID        uint64
+	ParentNoteID  uint64
 	Author        address
 	AuthorHandle  string
+	Quote         string
 	Body          string
 	CreatedHeight int64
 	CreatedUnix   int64
+}
+
+// Membership records an active or past Creator Season Pass subscription.
+type Membership struct {
+	Handle       string
+	Member       address
+	MemberHandle string
+	ExpiresUnix  int64
+	PaidUgnot    int64
+	JoinedUnix   int64
+}
+
+// Series groups ordered essays into a multi-part editorial series.
+type Series struct {
+	ID           uint64
+	Slug         string
+	Title        string
+	Description  string
+	AuthorAddr   address
+	AuthorHandle string
+	PostIDs      []uint64
+	CreatedUnix  int64
 }
 
 // Profile is a creator's on-chain hub (Link-in-Bio + Tip Jar + Publishing identity).
@@ -56,11 +83,18 @@ type Profile struct {
 	CreatedHeight       int64
 	CreatedUnix         int64
 	PostIDs             []uint64
-	TotalTipsUgnot      int64
-	TotalSalesUgnot     int64
-	TotalCitationsUgnot int64
-	TipCount            int
-	EditionCount        int
+	TotalTipsUgnot         int64
+	TotalSalesUgnot        int64
+	TotalCitationsUgnot    int64
+	TotalMembershipUgnot   int64
+	TipCount               int
+	EditionCount           int
+	FollowerCount          int
+	MemberCount            int
+	PinnedPostID           uint64
+	MembershipTitle        string
+	MembershipPriceUgnot   int64
+	MembershipDurationDays int64
 }
 
 // Post is an on-chain Markdown article with collectible editions, citation royalties,
@@ -78,6 +112,10 @@ type Post struct {
 	ReadingMinutes      int
 	PriceUgnot          int64 // 0 = free open/limited collect
 	MaxSupply           int64 // 0 = unlimited open edition
+	MaxPerWallet        int64 // 0 = unlimited per wallet
+	CollectUntilUnix    int64 // 0 = open forever
+	CollectClosed       bool
+	MemberFreeCollect   bool
 	MintedCount         int64
 	TotalEarnedUgnot    int64
 	CitationEarnedUgnot int64
@@ -91,6 +129,9 @@ type Post struct {
 	Version             int
 	ContentHash         string
 	ChainHash           string
+	CoverURL            string
+	SeriesSlug          string
+	PinnedNoteID        uint64
 	Revisions           []Revision
 	EditionIDs          []uint64
 }

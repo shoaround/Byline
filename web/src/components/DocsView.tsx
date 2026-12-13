@@ -341,12 +341,15 @@ export const DocsView: React.FC<DocsViewProps> = ({
     ["byline_get_stats", "Live protocol totals (creators, articles, editions, tips, notes, volume)."],
     ["byline_list_posts", "Paginated on-chain essays with prices, edition supply, citations, and hashes."],
     ["byline_get_post", "Full Markdown essay, SHA-256 revision chain, citation royalties, and collector notes."],
-    ["byline_get_creator", "Creator Hub profile, verified social links, earnings, and Supporter Wall tips."],
+    ["byline_get_creator", "Creator Hub profile, verified social links, earnings, members, followers, and tips."],
     ["byline_verify_edition", "Cryptographic provenance verification for any GRC721 edition token ID."],
     ["byline_list_publications", "Editorial collectives and curated multi-author issues from r/byline/v4/press."],
     ["byline_list_perks", "Collector-gated perks from r/byline/v4/perks."],
-    ["byline_list_market", "Active secondary GRC721 listings and royalty statistics from r/byline/v4/market."],
+    ["byline_list_market", "Secondary market listings, edition offers, floor offers, and sale history from r/byline/v4/market."],
     ["byline_list_bounties", "Escrowed research commissions and submissions from r/byline/v4/bounties."],
+    ["byline_list_series", "Multi-part editorial series ordered by creator and chapter."],
+    ["byline_get_creator_rss", "RSS 2.0 XML feed generated from any creator's on-chain articles."],
+    ["byline_get_post_collectors", "On-chain collector roster for any article."],
   ];
 
   const scrollToHeading = (id: string) => {
@@ -462,10 +465,10 @@ export const DocsView: React.FC<DocsViewProps> = ({
                     Core Workflow
                   </h2>
                   <ol className="list-decimal space-y-2.5 pl-5 text-sm leading-relaxed text-[var(--fg-body)]">
-                    <li>Open <strong>Explore</strong> to read published essays and inspect on-chain SHA-256 provenance.</li>
+                    <li>Open <strong>Explore</strong> to read published essays and inspect their on-chain SHA-256 provenance and inline Citation Graph.</li>
                     <li>Connect your wallet with <strong>Sign in</strong> in the top bar and register a permanent <code>@handle</code>.</li>
                     <li>Open <strong>Write</strong> to compose Markdown essays, attach upstream citations, and mint GRC721 editions.</li>
-                    <li>Use <strong>Market</strong>, <strong>Graph</strong>, <strong>Bounties</strong>, and <strong>Issues</strong> to trade editions, trace citation royalties, fund research, and curate multi-author issues.</li>
+                    <li>Use <strong>Issues</strong>, <strong>Market</strong>, and <strong>Bounties</strong> to curate multi-author issues, trade editions, and fund research.</li>
                   </ol>
                   <div className="flex flex-wrap gap-3 pt-2">
                     <button
@@ -528,8 +531,8 @@ export const DocsView: React.FC<DocsViewProps> = ({
                   <h2 className="font-display text-lg font-semibold text-[var(--fg)]">
                     2. Collecting GRC721 SVG Editions
                   </h2>
-                  <p className="text-sm leading-relaxed text-[var(--fg-body)]">
-                    Click <strong>Collect</strong> on any essay to preview its deterministic Swiss editorial SVG card before signing. Upon confirmation, <code>hub</code> mints a transferable GRC721 token straight to your address and distributes 100% of the payment atomically to the author, co-author, cited upstream authors, and referrer.
+                    <p className="text-sm leading-relaxed text-[var(--fg-body)]">
+                    Click <strong>Collect</strong> on any essay to preview its deterministic Swiss editorial SVG card, choose a quantity (subject to any per-wallet collect limit and collect window), or optionally gift editions directly to a creator <code>@handle</code> or address. Upon confirmation, <code>hub</code> distributes 100% of the payment atomically.
                   </p>
                   <figure className="mt-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
                     <img
@@ -555,7 +558,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
                     4. Collector Notes, Metadata Inspection, Listing &amp; Burn
                   </h2>
                   <p className="text-sm leading-relaxed text-[var(--fg-body)]">
-                    Holding an edition unlocks <strong>Collector Notes</strong> at the bottom of the essay for permanent margin commentary. Inside <strong>Collection</strong>, you can:
+                    Holding an edition or active creator Membership unlocks <strong>Collector Notes</strong> at the bottom of the essay for permanent margin commentary, quote-anchored notes (<code>PostNoteWithQuote</code>), threaded replies (<code>ReplyNote</code>), and author-pinned highlights (<code>PinNote</code>). You can also customize reader typography, toggle Focus Mode (<code>F</code>), use Command Palette (<code>Ctrl+K</code>), and navigate ordered multi-part Series chapters. Inside <strong>Collection</strong>, you can:
                   </p>
                   <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[var(--fg-body)]">
                     <li><strong>List</strong> an edition on the Secondary Market with a single atomic batch transaction (<code>Approve</code> + <code>ListEdition</code>).</li>
@@ -609,7 +612,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
                     3. Co-Author Splits &amp; Citation Royalties
                   </h2>
                   <p className="text-sm leading-relaxed text-[var(--fg-body)]">
-                    Click <strong>Publish</strong> to set your edition price, supply cap (0 for open edition), optional Co-Author split (up to 50%), and upstream essays under <strong>Cite Upstream Essays</strong> (up to 20% shared upstream across 2 hops). Inline <code>[[cite:N]]</code> tags in Markdown are also auto-detected on-chain.
+                    Click <strong>Publish</strong> to set your edition price, supply cap (0 for open edition), per-wallet collect limit, optional timed collect window, Co-Author split (up to 50%), and upstream essays under <strong>Cite Upstream Essays</strong> (up to 20% shared upstream across 2 hops). You can also highlight any passage in an existing essay and click <strong>Cite in Essay</strong>.
                   </p>
                   <figure className="mt-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
                     <img
@@ -626,7 +629,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
                     4. Revisions, Publications, Issues &amp; Perks
                   </h2>
                   <p className="text-sm leading-relaxed text-[var(--fg-body)]">
-                    Open <strong>My Articles</strong> to track collects and earnings, or click <strong>Edit</strong> to record a new hash-chained SHA-256 revision (<code>UpdatePost</code>). On the <strong>Issues</strong> page, launch a publication, bundle multiple essays into curated issues with atomic splits, and create cross-realm collector perks.
+                    Open <strong>My Articles</strong> to track sales, tips, citation royalties, and followers, inspect per-article <strong>Collectors</strong> rosters (with CSV export), close collecting early, or click <strong>Edit</strong> to record a new hash-chained SHA-256 revision (<code>UpdatePost</code>).
                   </p>
                   <figure className="mt-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
                     <img
@@ -697,7 +700,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
                     Settlement &amp; Cancellation
                   </h2>
                   <p className="text-sm leading-relaxed text-[var(--fg-body)]">
-                    When a buyer calls <code>BuyEdition(tokenID)</code>, the market realm verifies ownership and approval, executes <code>hub.TransferFrom</code>, routes all splits immediately via <code>banker.BankerTypeRealmSend</code>, and refunds any excess <code>ugnot</code>. Sellers can delist anytime with <code>CancelListing</code>.
+                    When a buyer calls <code>BuyEdition(tokenID)</code>, the market realm verifies ownership and approval, executes <code>hub.TransferFrom</code>, routes all splits immediately via <code>banker.BankerTypeRealmSend</code>, and refunds any excess <code>ugnot</code>. Sellers can adjust prices in-place with <code>UpdateListingPrice</code> or delist anytime with <code>CancelListing</code>, and collectors can place edition-specific bids (<code>MakeOffer</code> / <code>AcceptOffer</code>) or article-wide floor bids (<code>MakePostOffer</code> / <code>AcceptPostOffer</code>), with full on-chain trade history in <code>GetSaleHistoryJSON</code>.
                   </p>
                 </section>
               </div>
@@ -725,10 +728,10 @@ export const DocsView: React.FC<DocsViewProps> = ({
 
                 <section id="ct-graph" className="space-y-3 border-t border-[var(--border)] pt-6 scroll-mt-24">
                   <h2 className="font-display text-lg font-semibold text-[var(--fg)]">
-                    Interactive &amp; SVG Graph
+                    In-Article &amp; SVG Citation Graph
                   </h2>
                   <p className="text-sm leading-relaxed text-[var(--fg-body)]">
-                    The <strong>Graph</strong> route (<code>/graph</code>) visualizes the live protocol citation topology and lets readers click any node to inspect upstream links, earned citation royalties, and jump straight into the essay. The exact same topology is rendered natively on-chain via <code>hub.Render(&quot;graph&quot;)</code> and <code>GetProtocolGraphSVG</code>.
+                    Every cited essay embeds an interactive <strong>Citation Graph</strong> directly inside the article reader so readers can inspect Hop-1 and Hop-2 upstream ancestors, downstream citations, and jump between linked essays. The full protocol topology is also rendered natively on-chain via <code>hub.Render(&quot;graph&quot;)</code>.
                   </p>
                 </section>
 

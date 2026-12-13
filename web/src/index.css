@@ -144,3 +144,31 @@ button:not(:disabled):active {
   line-height: 1.7 !important;
   color: var(--fg-body) !important;
 }
+
+.editorial-prose-sm {
+  font-size: 0.96rem;
+  line-height: 1.78;
+}
+
+.editorial-prose-lg {
+  font-size: 1.22rem;
+  line-height: 1.9;
+}
+
+.editorial-prose-sans {
+  font-family: var(--font-sans);
+}
+
+@media print {
+  header,
+  nav,
+  button,
+  form,
+  [role="dialog"] {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

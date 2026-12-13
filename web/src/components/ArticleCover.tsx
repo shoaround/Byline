@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 
 interface ArticleCoverProps {
   slug: string;
   title?: string;
+  coverUrl?: string;
   className?: string;
 }
 
@@ -30,8 +31,24 @@ function hashSlug(s: string): number {
 export const ArticleCover: React.FC<ArticleCoverProps> = ({
   slug,
   title = "Article cover",
+  coverUrl = "",
   className = "",
 }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const validCover = coverUrl.startsWith("https://") && !imgFailed;
+
+  if (validCover) {
+    return (
+      <img
+        src={coverUrl}
+        alt={title}
+        loading="lazy"
+        onError={() => setImgFailed(true)}
+        className={`block w-full h-full object-cover ${className}`}
+      />
+    );
+  }
+
   const h = hashSlug(slug || title);
   const pal = PALETTES[h % PALETTES.length];
   const variant = h % 3;

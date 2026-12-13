@@ -1,18 +1,23 @@
 import React, { useState } from "react";
-import { Bookmark, FileCode2, Flame, Trash2, X } from "lucide-react";
+import { Bookmark, Download, FileCode2, Flame, ShieldCheck, Trash2, X } from "lucide-react";
 import { ArticleCover } from "@/components/ArticleCover";
 import { EditionCardPreview } from "@/components/EditionCardPreview";
-import { fetchEditionMetadataURI, formatGnot } from "@/lib/gno";
-import type { ArticlePost, CollectorEditionItem } from "@/types";
+import { fetchEditionMetadataURI, formatGnot, shortAddr } from "@/lib/gno";
+import { exportHighlightsMarkdown } from "@/lib/highlights";
+import type { ArticlePost, CollectorEditionItem, EditionVerification, MarketSaleRecord, ReadingHighlight } from "@/types";
 
 interface CollectionViewProps {
   items: CollectorEditionItem[];
   savedPosts: ArticlePost[];
+  highlights?: ReadingHighlight[];
+  saleHistory?: MarketSaleRecord[];
   ownerAddr: string;
   isDark: boolean;
   busy: boolean;
   onOpenPost: (postId: number) => void;
   onToggleBookmark: (postId: number) => void;
+  onRemoveHighlight?: (id: string) => void;
+  onVerifyEdition?: (tokenId: number) => Promise<EditionVerification>;
   onTransfer: (tokenId: number, recipient: string) => Promise<void>;
   onListForSale: (tokenId: number, priceGnot: string) => Promise<void>;
   onBurn: (tokenId: number) => Promise<void>;
@@ -22,17 +27,22 @@ interface CollectionViewProps {
 export const CollectionView: React.FC<CollectionViewProps> = ({
   items,
   savedPosts,
+  highlights = [],
+  saleHistory = [],
   ownerAddr,
   isDark,
   busy,
   onOpenPost,
   onToggleBookmark,
+  onRemoveHighlight,
+  onVerifyEdition,
   onTransfer,
   onListForSale,
   onBurn,
   onExplore,
 }) => {
-  const [tab, setTab] = useState<"editions" | "saved">("editions");
+  const [tab, setTab] = useState<"editions" | "saved" | "highlights">("editions");
+  const [verifyModal, setVerifyModal] = useState<{ tokenId: number; loading: boolean; data: EditionVerification | null } | null>(null);
   const [transferTokenId, setTransferTokenId] = useState<number | null>(null);
   const [listTokenId, setListTokenId] = useState<number | null>(null);
   const [listPrice, setListPrice] = useState("2");
@@ -109,10 +119,82 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
             <Bookmark className="h-3 w-3" />
             Reading List ({savedPosts.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setTab("highlights")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors cursor-pointer ${
+              tab === "highlights"
+                ? "bg-[var(--fg)] text-[var(--bg)]"
+                : "text-[var(--muted)] hover:text-[var(--fg)]"
+            }`}
+          >
+            Highlights ({highlights.length})
+          </button>
         </div>
       </div>
 
-      {tab === "saved" ? (
+      {tab === "highlights" ? (
+        highlights.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-12 text-center">
+            <p className="text-sm text-[var(--muted)]">
+              Select text in any essay and click Save Highlight to build your quote library.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  const md = exportHighlightsMarkdown(highlights);
+                  const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "byline-highlights.md";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] px-3.5 py-2 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export Markdown
+              </button>
+            </div>
+            <div className="space-y-3">
+              {highlights.map((h) => (
+                <div
+                  key={h.id}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onOpenPost(h.postId)}
+                      className="text-xs font-semibold text-[var(--fg)] hover:text-[var(--accent)] cursor-pointer"
+                    >
+                      {h.postTitle} (@{h.authorHandle})
+                    </button>
+                    {onRemoveHighlight && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveHighlight(h.id)}
+                        className="rounded-lg p-1 text-[var(--muted)] hover:text-red-500 cursor-pointer"
+                        aria-label="Remove highlight"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <blockquote className="mt-2 text-sm leading-relaxed text-[var(--fg-body)]">
+                    &ldquo;{h.quote}&rdquo;
+                  </blockquote>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      ) : tab === "saved" ? (
         savedPosts.length === 0 ? (
           <div
             className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-12 text-center"
@@ -325,7 +407,25 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                       <span className="font-mono text-xs text-[var(--muted)]">
                         Edition #{item.edition.serial} · Token #{item.edition.tokenId}
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {onVerifyEdition && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setVerifyModal({ tokenId: item.edition.tokenId, loading: true, data: null });
+                              try {
+                                const data = await onVerifyEdition(item.edition.tokenId);
+                                setVerifyModal({ tokenId: item.edition.tokenId, loading: false, data });
+                              } catch {
+                                setVerifyModal({ tokenId: item.edition.tokenId, loading: false, data: { valid: false, error: "Verification query failed" } });
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+                          >
+                            <ShieldCheck className="h-3 w-3" />
+                            Verify Proof
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openInspectJson(item.edition.tokenId)}
@@ -416,6 +516,69 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
             ) : (
               <p className="py-4 font-mono text-xs text-[var(--muted)] break-all">{inspectMeta.rawUri}</p>
             )}
+          </div>
+        </div>
+      )}
+
+      {verifyModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setVerifyModal(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edition Provenance"
+            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+              <h3 className="inline-flex items-center gap-2 font-display text-lg font-semibold text-[var(--fg)]">
+                <ShieldCheck className="h-4 w-4 text-[var(--accent)]" />
+                Edition Provenance (Token #{verifyModal.tokenId})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setVerifyModal(null)}
+                aria-label="Close provenance modal"
+                className="rounded-lg p-1 text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {verifyModal.loading ? (
+              <p className="py-6 text-center text-xs text-[var(--muted)]">Verifying on-chain SHA-256...</p>
+            ) : verifyModal.data ? (
+              <div className="mt-4 space-y-3 text-xs">
+                <div className="flex items-center justify-between rounded-xl bg-[var(--surface-subtle)] px-3.5 py-2.5">
+                  <span className="font-semibold text-[var(--fg)]">SHA-256 Chain Proof</span>
+                  <span className={`font-mono font-semibold ${verifyModal.data.valid ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}`}>
+                    {verifyModal.data.valid ? "VALID" : "INVALID"}
+                  </span>
+                </div>
+                <div className="space-y-1.5 font-mono text-[11px] text-[var(--muted)]">
+                  <div>Minted Version: v{verifyModal.data.mintedVersion || 1} (Latest: v{verifyModal.data.latestVersion || 1})</div>
+                  {verifyModal.data.minter && <div>Original Minter: {shortAddr(verifyModal.data.minter)}</div>}
+                  {verifyModal.data.mintedHash && <div className="break-all">Minted Hash: {verifyModal.data.mintedHash}</div>}
+                  {verifyModal.data.chainHash && <div className="break-all">Chain Hash: {verifyModal.data.chainHash}</div>}
+                </div>
+                {saleHistory.filter((s) => s.tokenId === verifyModal.tokenId).length > 0 && (
+                  <div className="border-t border-[var(--border)] pt-3">
+                    <div className="font-semibold text-[var(--fg)]">Secondary Trade History</div>
+                    <div className="mt-2 space-y-1.5 font-mono text-[11px]">
+                      {saleHistory
+                        .filter((s) => s.tokenId === verifyModal.tokenId)
+                        .map((s) => (
+                          <div key={s.id} className="flex items-center justify-between">
+                            <span>{shortAddr(s.seller)} to {shortAddr(s.buyer)} ({s.kind})</span>
+                            <span className="text-[var(--fg)]">{formatGnot(s.priceUgnot)}</span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : null}
           </div>
         </div>
       )}

@@ -15,8 +15,37 @@ export interface CreatorProfile {
   totalTipsUgnot: number;
   totalSalesUgnot: number;
   totalCitationsUgnot?: number;
+  totalMembershipUgnot?: number;
+  followerCount?: number;
+  memberCount?: number;
+  pinnedPostId?: number;
+  membershipTitle?: string;
+  membershipPriceUgnot?: number;
+  membershipDurationDays?: number;
   createdHeight: number;
   createdUnix: number;
+}
+
+export interface PostRevision {
+  version: number;
+  title?: string;
+  summary?: string;
+  contentHash: string;
+  chainHash: string;
+  updatedHeight: number;
+  updatedUnix: number;
+}
+
+export interface PostCollectorEntry {
+  tokenId: number;
+  serial: number;
+  collector: string;
+  collectorHandle: string;
+  minter: string;
+  paidUgnot: number;
+  version: number;
+  mintedHeight: number;
+  mintedUnix: number;
 }
 
 export interface ArticlePost {
@@ -30,6 +59,10 @@ export interface ArticlePost {
   tags: string[];
   priceUgnot: number;
   maxSupply: number;
+  maxPerWallet?: number;
+  collectUntilUnix?: number;
+  collectClosed?: boolean;
+  memberFreeCollect?: boolean;
   mintedCount: number;
   totalEarnedUgnot: number;
   citationEarnedUgnot?: number;
@@ -42,6 +75,10 @@ export interface ArticlePost {
   version?: number;
   contentHash?: string;
   chainHash?: string;
+  revisions?: PostRevision[];
+  coverUrl?: string;
+  seriesSlug?: string;
+  pinnedNoteId?: number;
   createdHeight: number;
   createdUnix: number;
 }
@@ -97,8 +134,10 @@ export interface CollectorEditionItem {
 export interface PostNote {
   id: number;
   postId: number;
+  parentNoteId?: number;
   author: string;
   authorHandle: string;
+  quote?: string;
   body: string;
   createdHeight: number;
   createdUnix: number;
@@ -147,6 +186,8 @@ export interface MarketListing {
 
 export interface MarketStats {
   activeListings: number;
+  activeOffers?: number;
+  activePostOffers?: number;
   totalSales: number;
   totalVolumeUgnot: number;
   totalRoyaltiesUgnot: number;
@@ -179,4 +220,93 @@ export interface BountyStats {
   openBounties: number;
   totalEscrowedUgnot: number;
   totalAwardedUgnot: number;
+}
+
+
+export interface ArticleSeries {
+  id: number;
+  slug: string;
+  title: string;
+  description: string;
+  authorAddr: string;
+  authorHandle: string;
+  postIds: number[];
+  createdUnix: number;
+}
+
+export interface MarketOffer {
+  id: number;
+  tokenId: number;
+  postId: number;
+  serial: number;
+  postTitle: string;
+  authorHandle: string;
+  bidder: string;
+  priceUgnot: number;
+  createdHeight: number;
+}
+
+
+export interface CreatorMembership {
+  handle: string;
+  member: string;
+  memberHandle: string;
+  expiresUnix: number;
+  paidUgnot: number;
+  joinedUnix: number;
+}
+
+export interface FollowerEntry {
+  addr: string;
+  handle: string;
+}
+
+export interface PostOffer {
+  id: number;
+  postId: number;
+  postTitle: string;
+  authorHandle: string;
+  bidder: string;
+  priceUgnot: number;
+  createdHeight: number;
+}
+
+export interface MarketSaleRecord {
+  id: number;
+  tokenId: number;
+  postId: number;
+  serial: number;
+  postTitle: string;
+  authorHandle: string;
+  seller: string;
+  buyer: string;
+  priceUgnot: number;
+  royaltyUgnot: number;
+  kind: string;
+  height: number;
+  unix: number;
+}
+
+export interface ReadingHighlight {
+  id: string;
+  postId: number;
+  postTitle: string;
+  authorHandle: string;
+  quote: string;
+  createdAt: number;
+}
+
+export interface EditionVerification {
+  valid: boolean;
+  error?: string;
+  tokenId?: number;
+  postId?: number;
+  owner?: string;
+  minter?: string;
+  mintedVersion?: number;
+  latestVersion?: number;
+  mintedHash?: string;
+  currentHash?: string;
+  chainHash?: string;
+  citedPostIds?: number[];
 }
