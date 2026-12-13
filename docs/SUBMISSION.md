@@ -5,12 +5,26 @@
 - **Project Name:** `Byline` *(No "Gno" prefix)*
 - **Tagline:** Permanent On-Chain Publishing, GRC721 Collectible Editions, 2-Hop Citation Royalty Graph, Creator Memberships, Secondary Market, and Escrowed Bounties on Gno.land.
 - **v4 Realms & Pure Packages (`g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38`):**
-  - Core Hub: `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/hub` (v3 live on `onyx-1`; v4 ready for `gnoland-1` via `scripts/deploy-v4.mjs`)
-  - Collector Perks (Cross-Realm): `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/perks`
-  - Editorial Press Collectives (Cross-Realm): `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/press`
-  - Secondary Edition Market (Cross-Realm): `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/market` (90/10 perpetual 2-hop royalties, offers, floor offers, sale history)
-  - Research Bounties (Cross-Realm): `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/bounties` (escrowed GNOT commissions)
-  - Pure Packages: `p/.../byline/v4/{avl,splits,mdproof,svgcard}`
+  - Core Hub: `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/hub` (Block `1831725` on `onyx-1` awaiting GPAS `MsgEnablePackage`; `v3/hub` live & active on `onyx-1`; mainnet ready via `scripts/deploy-v4.mjs --network gnoland-1`)
+  - Collector Perks (Cross-Realm): `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/perks` (Block `1831726`)
+  - Editorial Press Collectives (Cross-Realm): `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/press` (Block `1831727`)
+  - Secondary Edition Market (Cross-Realm): `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/market` (Block `1831728`, 90/10 perpetual 2-hop royalties, offers, floor offers, sale history)
+  - Research Bounties (Cross-Realm): `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/bounties` (Block `1831729`, escrowed GNOT commissions)
+  - Pure Packages: `p/.../byline/v4/{avl,splits,mdproof,svgcard}` (Blocks `1831721`–`1831724`)
+
+### Submitted `onyx-1` v4 Modules (Inert Policy GPAS Queue)
+
+| Module Path | Block Height | Tx Hash |
+| :--- | :--- | :--- |
+| `gno.land/p/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/avl` | `1831721` | `gyR33oFmpjL8QF5R2MMRLeWE67zxHbAktA/phaypviM=` |
+| `gno.land/p/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/splits` | `1831722` | `EqVFO1Z+fxIzbMnpBvmL3YlyBCWSf06W31iVdLZaU+o=` |
+| `gno.land/p/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/mdproof` | `1831723` | `1JRLTAtn/cK8PorNa8Wqt26aIE8iWeFWZSG0ncnjhyU=` |
+| `gno.land/p/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/svgcard` | `1831724` | `HOGh2BJDgycBw6gM/gUHpnZs/fqur2ldaHeAc0z5B0U=` |
+| `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/hub` | `1831725` | `UrkBtVEpj7nzLfP7fIBYnWAD+2TPqh3hjlG1uWJ2Nwo=` |
+| `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/perks` | `1831726` | `PoeJUQMebMmLsDwKoTYYq7DWi8/ZuEo33ec2mwhtO9s=` |
+| `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/press` | `1831727` | `44uoP/6wTIlGMJL7FxyTHdahNCrHWzf7ZaJd+rLnZQg=` |
+| `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/market` | `1831728` | `MCtkkagdHuL236quwQEel7PMucFq5jLD4E7J1bDcuUE=` |
+| `gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/bounties` | `1831729` | `UIUxacegzBoEuI0F9NisTmapF8AfY00q2OcQeoGfhs0=` |
 - **Live Web App (Vercel):** `https://byline-ochre.vercel.app/`
 - **Documentation & Legal Hub:** `https://byline-ochre.vercel.app/docs`
 - **GitHub Repository:** `https://github.com/shoaround/Byline`

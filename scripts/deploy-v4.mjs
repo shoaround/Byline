@@ -8,7 +8,7 @@ const netIdx = args.indexOf("--network");
 const network = netIdx >= 0 && args[netIdx + 1] ? args[netIdx + 1] : "onyx-1";
 
 const NETWORKS = {
-  "onyx-1": { rpcUrl: "https://rpc.onyx.testnets.gno.land:443", gnowebUrl: "https://onyx.testnets.gno.land" },
+  "onyx-1": { rpcUrl: "https://gnoland-testnet-rpc.itrocket.net", gnowebUrl: "https://onyx.testnets.gno.land" },
   "gnoland-1": { rpcUrl: "https://rpc.gno.land:443", gnowebUrl: "https://gno.land" },
 };
 

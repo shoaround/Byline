@@ -12,10 +12,10 @@ import type {
 } from "@/types";
 
 export const GNO_RPC_URL =
-  import.meta.env.VITE_GNO_RPC || "https://rpc.onyx.testnets.gno.land";
+  import.meta.env.VITE_GNO_RPC || "https://gnoland-testnet-rpc.itrocket.net";
 export const BYLINE_REALM_PATH =
   import.meta.env.VITE_REALM_PATH ||
-  "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/hub";
+  "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v3/hub";
 export const BYLINE_PRESS_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/press");
 export const BYLINE_PERKS_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/perks");
 export const BYLINE_MARKET_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/market");
@@ -79,27 +79,57 @@ export async function queryRealmEval(
     }
   }
 
-  const payload = `${pkgPath}.${expression}`;
-  const queryUrl = `${GNO_RPC_URL.replace(/\/+$/, "")}/abci_query?path=%22vm/qeval%22&data=${toHex(payload)}`;
-  const res = await fetch(queryUrl);
+  const baseRpc = GNO_RPC_URL.replace(/\/+$/, "");
+  const isLocalRpc = baseRpc.includes("127.0.0.1") || baseRpc.includes("localhost");
+  const candidates = isLocalRpc
+    ? [baseRpc]
+    : Array.from(
+        new Set([
+          baseRpc,
+          "https://gnoland-testnet-rpc.itrocket.net",
+          "https://gno.rpc.testnet.cumulo.me",
+          "https://rpc.onyx.testnets.gno.land",
+        ])
+      );
 
-  if (!res.ok) {
-    throw new Error(`RPC HTTP ${res.status}`);
+  const payload = `${pkgPath}.${expression}`;
+  const hexData = toHex(payload);
+  let lastErr: unknown = null;
+
+  for (const rpc of candidates) {
+    try {
+      const queryUrl = `${rpc}/abci_query?path=%22vm/qeval%22&data=${hexData}`;
+      const res = await fetch(queryUrl, { signal: AbortSignal.timeout(8_000) });
+      if (!res.ok) {
+        lastErr = new Error(`RPC HTTP ${res.status}`);
+        continue;
+      }
+      const json = await res.json();
+      const resp = json?.result?.response;
+      if (!resp) {
+        lastErr = new Error("Malformed ABCI response");
+        continue;
+      }
+      if (resp.ResponseBase?.Error) {
+        const errText = resp?.ResponseBase?.Log || resp?.Log || "Realm query failed";
+        throw new Error(String(errText));
+      }
+      const b64 = resp.ResponseBase?.Data || resp.Value || "";
+      if (!b64) {
+        throw new Error("Empty ABCI response");
+      }
+      const decoded = fromBase64(b64);
+      const value = unwrapGnoStringResult(decoded);
+      evalCache.set(cacheKey, { value, expiresAt: now + CACHE_TTL_MS });
+      return value;
+    } catch (err) {
+      if (err instanceof Error && (err.message.includes("Realm query failed") || err.message.includes("Empty ABCI") || err.message.includes("package not found"))) {
+        throw err;
+      }
+      lastErr = err;
+    }
   }
-  const json = await res.json();
-  const resp = json?.result?.response;
-  if (!resp || resp.ResponseBase?.Error) {
-    const errText = resp?.ResponseBase?.Log || resp?.Log || "Realm query failed";
-    throw new Error(String(errText));
-  }
-  const b64 = resp.ResponseBase?.Data || resp.Value || "";
-  if (!b64) {
-    throw new Error("Empty ABCI response");
-  }
-  const decoded = fromBase64(b64);
-  const value = unwrapGnoStringResult(decoded);
-  evalCache.set(cacheKey, { value, expiresAt: now + CACHE_TTL_MS });
-  return value;
+  throw lastErr instanceof Error ? lastErr : new Error("All Gno RPC endpoints failed");
 }
 
 export function formatGnot(ugnot: number): string {
