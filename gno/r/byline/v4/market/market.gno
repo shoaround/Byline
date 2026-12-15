@@ -464,10 +464,32 @@ func GetOffersJSON(tokenID uint64) string {
 }
 
 func GetListingsJSON() string {
+	return GetListingsPageJSON(0, 100)
+}
+
+// GetListingsPageJSON returns a bounded, AVL-paginated slice of active listings (newest first).
+func GetListingsPageJSON(offset, limit int) string {
+	if offset < 0 {
+		offset = 0
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
 	var b strings.Builder
 	b.WriteByte('[')
 	first := true
+	seen := 0
+	emitted := 0
 	listingsTree.ReverseIterate("", "", func(_ string, v any) bool {
+		if seen < offset {
+			seen++
+			return false
+		}
+		if emitted >= limit {
+			return true
+		}
+		seen++
+		emitted++
 		l := v.(*Listing)
 		if !first {
 			b.WriteByte(',')

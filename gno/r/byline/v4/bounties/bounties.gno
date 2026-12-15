@@ -271,10 +271,32 @@ func GetBountyStatsJSON() string {
 }
 
 func GetBountiesJSON() string {
+	return GetBountiesPageJSON(0, 100)
+}
+
+// GetBountiesPageJSON returns a bounded, AVL-paginated slice of research bounties (newest first).
+func GetBountiesPageJSON(offset, limit int) string {
+	if offset < 0 {
+		offset = 0
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
 	var b strings.Builder
 	b.WriteByte('[')
 	first := true
+	seen := 0
+	emitted := 0
 	bountiesTree.ReverseIterate("", "", func(_ string, v any) bool {
+		if seen < offset {
+			seen++
+			return false
+		}
+		if emitted >= limit {
+			return true
+		}
+		seen++
+		emitted++
 		bt := v.(*Bounty)
 		if !first {
 			b.WriteByte(',')
