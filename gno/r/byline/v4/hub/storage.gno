@@ -221,11 +221,11 @@ func ownerEditionIDs(owner string) []uint64 {
 
 func incOwnerPostCount(owner string, postID uint64) {
 	k := ownerPostKey(owner, postID)
-	cur := 0
+	cnt := 0
 	if v, ok := ownerPostCountTree.Get(k); ok && v != nil {
-		cur = v.(int)
+		cnt = v.(int)
 	}
-	ownerPostCountTree.Set(k, cur+1)
+	ownerPostCountTree.Set(k, cnt+1)
 }
 
 func decOwnerPostCount(owner string, postID uint64) {
@@ -234,11 +234,11 @@ func decOwnerPostCount(owner string, postID uint64) {
 	if !ok || v == nil {
 		return
 	}
-	cur := v.(int)
-	if cur <= 1 {
+	cnt := v.(int)
+	if cnt <= 1 {
 		ownerPostCountTree.Remove(k)
 	} else {
-		ownerPostCountTree.Set(k, cur-1)
+		ownerPostCountTree.Set(k, cnt-1)
 	}
 }
 

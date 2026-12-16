@@ -143,26 +143,26 @@ func wrapTitle(title string, maxPerLine, maxLines int) []string {
 	}
 	words := strings.Fields(title)
 	var lines []string
-	cur := ""
+	buf := ""
 	for _, w := range words {
 		cand := w
-		if cur != "" {
-			cand = cur + " " + w
+		if buf != "" {
+			cand = buf + " " + w
 		}
 		if len(cand) <= maxPerLine {
-			cur = cand
+			buf = cand
 		} else {
-			if cur != "" {
-				lines = append(lines, cur)
+			if buf != "" {
+				lines = append(lines, buf)
 			}
-			cur = w
+			buf = w
 			if len(lines) == maxLines-1 {
 				break
 			}
 		}
 	}
-	if cur != "" && len(lines) < maxLines {
-		lines = append(lines, Truncate(cur, maxPerLine))
+	if buf != "" && len(lines) < maxLines {
+		lines = append(lines, Truncate(buf, maxPerLine))
 	}
 	return lines
 }
