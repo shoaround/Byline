@@ -42,7 +42,7 @@ declare global {
   }
 }
 
-export const GNO_CHAIN_ID = import.meta.env.VITE_GNO_CHAIN_ID || "onyx-1";
+export const GNO_CHAIN_ID = import.meta.env.VITE_GNO_CHAIN_ID || "gnoland-1";
 
 export function isAdenaInstalled(): boolean {
   return typeof window !== "undefined" && Boolean(window.adena);

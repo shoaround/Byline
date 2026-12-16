@@ -81,16 +81,18 @@ export async function queryRealmEval(
 
   const baseRpc = GNO_RPC_URL.replace(/\/+$/, "");
   const isLocalRpc = baseRpc.includes("127.0.0.1") || baseRpc.includes("localhost");
-  const candidates = isLocalRpc
-    ? [baseRpc]
-    : Array.from(
-        new Set([
-          baseRpc,
-          "https://gnoland-testnet-rpc.itrocket.net",
-          "https://gno.rpc.testnet.cumulo.me",
-          "https://rpc.onyx.testnets.gno.land",
-        ])
-      );
+  const isMainnetRpc = baseRpc.includes("rpc.gno.land") && !baseRpc.includes("testnets");
+  const candidates =
+    isLocalRpc || isMainnetRpc
+      ? [baseRpc]
+      : Array.from(
+          new Set([
+            baseRpc,
+            "https://rpc.onyx.testnets.gno.land",
+            "https://gnoland-testnet-rpc.itrocket.net",
+            "https://gno.rpc.testnet.cumulo.me",
+          ])
+        );
 
   const payload = `${pkgPath}.${expression}`;
   const hexData = toHex(payload);
