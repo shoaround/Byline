@@ -12,7 +12,7 @@ import type {
 } from "@/types";
 
 export const GNO_RPC_URL =
-  import.meta.env.VITE_GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
+  import.meta.env.VITE_GNO_RPC || "https://rpc.gno.land:443";
 export const BYLINE_REALM_PATH =
   import.meta.env.VITE_REALM_PATH ||
   "gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/hub";
@@ -21,7 +21,7 @@ export const BYLINE_PERKS_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/perks");
 export const BYLINE_MARKET_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/market");
 export const BYLINE_BOUNTIES_PATH = BYLINE_REALM_PATH.replace(/\/hub$/, "/bounties");
 export const GNOWEB_BASE_URL =
-  import.meta.env.VITE_GNOWEB_URL || "https://onyx.testnets.gno.land";
+  import.meta.env.VITE_GNOWEB_URL || "https://gno.land";
 
 function toHex(str: string): string {
   const bytes = new TextEncoder().encode(str);
