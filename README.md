@@ -6,7 +6,9 @@
 
 Byline combines distraction-free long-form Markdown publishing with deterministic Gno.land settlement. Creators claim an on-chain Creator Hub, publish essays with SHA-256 revision provenance, mint transferable **GRC721 deterministic SVG Editions** (`TokenURIOf` JSON + `BurnEdition` storage reclamation), configure Patron Passes and collect limits, trade on a non-custodial secondary market with 10% perpetual royalties, commission research via escrowed bounties, and stream zero-dust **2-Hop Transitive Citation Royalties** across `O(log N)` AVL trees with 0% protocol fee.
 
-- **Web App:** https://byline-ochre.vercel.app/
+- **Mainnet Deployment (`gnoland-1`, 9/9 GPAS Passed):** [`https://gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/hub`](https://gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/hub) (`gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/hub`, Block `#2326934`)
+- **Testnet Deployment (`onyx-1`, 9/9 GPAS Passed):** [`https://onyx.testnets.gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/hub`](https://onyx.testnets.gno.land/r/g1ww8skjy9zvn6wg4pcky8r6pktk3jmhw8xw0u38/byline/v4/hub)
+- **Web App (Mainnet `gnoland-1`):** https://byline-ochre.vercel.app/
 - **Documentation & Legal Hub:** https://byline-ochre.vercel.app/docs
 
 ## Product Preview
